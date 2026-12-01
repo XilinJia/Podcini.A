@@ -1,3 +1,11 @@
+# 12.24.0
+
+* enabled refresh setting in FeedSettings for Live synthetic feed
+* removed the shitty bottom sheet, made a custom sheet
+* improved swipe efficiency in episode lists
+* EpisodeInfo takes swipe actions: down closes it; left/right epens next/previous episode on list
+* in header of FeedDetails, swpie down closes the screen
+
 # 12.23.1
 
 * further amended some TextField input behavior

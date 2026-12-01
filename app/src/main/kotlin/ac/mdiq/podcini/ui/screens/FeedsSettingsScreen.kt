@@ -898,16 +898,16 @@ fun FeedsSettingsScreen() {
             }
 
             //                    refresh
-            if ((feedToSet.inNormalVolume && feedToSet.id > MAX_SYNTHETIC_ID) || feedsToSet.size > 1) {
+            if ((feedToSet.inNormalVolume && feedToSet.id > MAX_SYNTHETIC_ID) || feedToSet.liveSearchString.isNotBlank() || feedsToSet.size > 1) {
                 var autoUpdate by remember { mutableStateOf(feedToSet.keepUpdated) }
                 TitleSummarySwitch(R.string.keep_updated, R.string.keep_updated_summary, R.drawable.ic_refresh, autoUpdate) {
                     autoUpdate = it
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID) findLatest(f)?.keepUpdated = autoUpdate } } }
+                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID || f.liveSearchString.isNotBlank()) findLatest(f)?.keepUpdated = autoUpdate } } }
                 }
                 var acceptTiny by remember { mutableStateOf(feedToSet.acceptTinyEpisodes) }
                 TitleSummarySwitch(R.string.accept_tiny_episodes, R.string.accept_tiny_episodes_sum, R.drawable.ic_refresh, acceptTiny) {
                     acceptTiny = it
-                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID) findLatest(f)?.acceptTinyEpisodes = acceptTiny } } }
+                    appIOScope.launch { realm.write { for (f in feedsToSet) { if (f.id > MAX_SYNTHETIC_ID || f.liveSearchString.isNotBlank()) findLatest(f)?.acceptTinyEpisodes = acceptTiny } } }
                 }
             }
 

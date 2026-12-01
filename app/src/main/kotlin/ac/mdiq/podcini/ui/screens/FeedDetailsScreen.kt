@@ -80,11 +80,15 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,16 +111,15 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -130,14 +133,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -251,7 +257,6 @@ class FeedDetailsVM(feedId: Long = 0L, modeName: String = FeedScreenMode.List.na
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.name) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -418,41 +423,53 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
             }
         }
     }
+    @Stable
+    class PullDismissState {
+        var offsetPx by mutableFloatStateOf(0f)
+        var heightPx by mutableFloatStateOf(0f)
+        suspend fun settle(velocity: Float, dismissFraction: Float = 0.25f): Boolean {
+            val dismiss = offsetPx > heightPx * dismissFraction || velocity > 2000f
+            animate(offsetPx, if (dismiss) heightPx else 0f, velocity) { v, _ -> offsetPx = v }
+            return dismiss
+        }
+    }
+    val dismissState = remember { PullDismissState() }
 
     @Composable
     fun TopHeader() {
-        var expanded by remember { mutableStateOf(false) }
         val buttonAltColor = lerp(MaterialTheme.colorScheme.tertiary, Color.Green, 0.5f)
-        Box(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+        @Composable
+        fun Modifier.pullDismissHandle(state: PullDismissState, onDismiss: () -> Unit): Modifier {
+            val currentOnDismiss by rememberUpdatedState(onDismiss)
+            val dragState = rememberDraggableState { delta -> state.offsetPx = (state.offsetPx + delta).coerceAtLeast(0f) }
+            return draggable(state = dragState, orientation = Orientation.Vertical, onDragStopped = { velocity -> if (state.settle(velocity)) currentOnDismiss() })
+        }
+        Box(modifier = Modifier.fillMaxWidth().statusBarsPadding().pullDismissHandle(dismissState) { navBack() }) {
             AsyncImage(model = feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, error = painterResource(R.drawable.teaser), contentDescription = "bgImage", contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize().blur(radiusX = 5.dp, radiusY = 5.dp))
             Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)))
             Column {
                 Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(ImageVector.vectorResource(R.drawable.outline_square_dot_24), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() } )
-                    AsyncImage(model = feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, alignment = Alignment.TopStart, contentDescription = "imgvCover", error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(24.dp).height(24.dp).border(2.dp, MaterialTheme.colorScheme.tertiary).combinedClickable(
-                        onClick = { if (feed != null) vm.screenModeFlow.value = if (screenMode == FeedScreenMode.List) FeedScreenMode.Info else FeedScreenMode.List },
-                        onLongClick = { onImgLongClick() }))
+                    var expanded by remember { mutableStateOf(false) }
+                    Icon(ImageVector.vectorResource(R.drawable.outline_square_dot_24), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
+                    AsyncImage(model = feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, alignment = Alignment.TopStart, contentDescription = "imgvCover", error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(24.dp).height(24.dp).border(2.dp, MaterialTheme.colorScheme.tertiary).combinedClickable(onClick = { if (feed != null) vm.screenModeFlow.value = if (screenMode == FeedScreenMode.List) FeedScreenMode.Info else FeedScreenMode.List }, onLongClick = { onImgLongClick() }))
                     Spacer(Modifier.weight(1f))
                     if (screenMode == FeedScreenMode.List) {
                         val isFiltered = remember(feed?.filterString, feed?.episodeFilter?.propertySet) { !feed?.filterString.isNullOrBlank() && !feed?.episodeFilter?.propertySet.isNullOrEmpty() }
                         IconButton(onClick = { showSortDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "butSort") }
                         val filterButtonColor = if (vm.enableFilter) if (isFiltered) buttonAltColor else textColor else Color.Red
-                        if (feed != null) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter_white), tint = filterButtonColor, contentDescription = "butFilter", modifier = Modifier.padding(horizontal = 5.dp).combinedClickable(
-                            onClick = { if (vm.enableFilter) showFilterDialog = true },
-                            onLongClick = { if (isFiltered) vm.enableFilter = !vm.enableFilter })
-                        )
+                        if (feed != null) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter_white), tint = filterButtonColor, contentDescription = "butFilter", modifier = Modifier.padding(horizontal = 5.dp).combinedClickable(onClick = { if (vm.enableFilter) showFilterDialog = true }, onLongClick = { if (isFiltered) vm.enableFilter = !vm.enableFilter }))
                     }
                     val histColor = if (screenMode != FeedScreenMode.History) textColor else buttonAltColor
                     if (feed != null) IconButton(onClick = {
-                        vm.screenModeFlow.value = when(screenMode) {
+                        vm.screenModeFlow.value = when (screenMode) {
                             FeedScreenMode.List -> FeedScreenMode.History
                             FeedScreenMode.History -> FeedScreenMode.List
                             else -> FeedScreenMode.History
                         }
                     }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_history), tint = histColor, contentDescription = "history") }
                     if (feed?.queue != null) IconButton(onClick = {
-                        navTo(Queues(id=feed?.queue?.id ?: -1L))
-                        sheetValue = SheetValue.PartiallyExpanded
+                        navTo(Queues(id = feed?.queue?.id ?: -1L))
+                        sheetState.value = SheetPos.Partial
                     }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.playlist_play), contentDescription = "queue") }
                     IconButton(onClick = { navTo(Search) }) { Icon(imageVector = Icons.Filled.Search, contentDescription = "search") }
                     if (feed != null) {
@@ -520,7 +537,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                 Box(modifier = Modifier.fillMaxWidth().height(currentHeaderDp)) {
                     Text(feed?.title ?: "No title", color = textColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 4.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (feed != null) {
-                        val ratingIconRes = remember(feed?.rating) {  Rating.fromCode(feed?.rating?:0).res }
+                        val ratingIconRes = remember(feed?.rating) { Rating.fromCode(feed?.rating ?: 0).res }
                         Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 5.dp).background(MaterialTheme.colorScheme.tertiaryContainer).clickable { showChooseRatingDialog = true })
                     }
                 }
@@ -665,7 +682,10 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
 
     OpenDialogs()
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    fun Modifier.pullDismissTarget(state: PullDismissState): Modifier =
+        this.onSizeChanged { state.heightPx = it.height.toFloat() }.drawWithContent { translate(top = state.offsetPx) { this@drawWithContent.drawContent() } }
+
+    Box(modifier = Modifier.fillMaxSize().pullDismissTarget(dismissState)) {
         Scaffold(topBar = { TopHeader() }) { innerPadding ->
             if (screenMode in listOf(FeedScreenMode.List, FeedScreenMode.History)) {
                 Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface).nestedScroll(nestedScrollConnection)) {

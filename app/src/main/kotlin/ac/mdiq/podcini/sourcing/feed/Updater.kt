@@ -11,7 +11,6 @@ import ac.mdiq.podcini.shared.EpisodeIPC
 import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.EPISODE_BATCH_SIZE
-import ac.mdiq.podcini.sourcing.clientBySearcher
 import ac.mdiq.podcini.sourcing.download.DownloadError
 import ac.mdiq.podcini.sourcing.download.DownloadRequest
 import ac.mdiq.podcini.sourcing.download.Downloader

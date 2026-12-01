@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 161
-        versionName = "12.23.1"
+        versionCode = 162
+        versionName = "12.24.0"
 
         ndkVersion = "30.0.16248370"
 
@@ -260,11 +260,10 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-ktor3:3.6.3")
 
-    implementation("io.ktor:ktor-http:3.6.1")
-    implementation("io.ktor:ktor-client-core:3.6.1")
-    implementation("io.ktor:ktor-client-okhttp:3.6.1")
-//    implementation("io.ktor:ktor-client-encoding:3.6.0")
-    implementation("io.ktor:ktor-utils:3.6.1")
+    implementation("io.ktor:ktor-http:3.6.2")
+    implementation("io.ktor:ktor-client-core:3.6.2")
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
+    implementation("io.ktor:ktor-utils:3.6.2")
 
     implementation("com.fleeksoft.ksoup:ksoup:0.2.6")
     implementation("com.fleeksoft.ksoup:ksoup-network:0.2.6")

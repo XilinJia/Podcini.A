@@ -33,15 +33,15 @@ import ac.mdiq.podcini.ui.screens.FindFeeds
 import ac.mdiq.podcini.ui.screens.Library
 import ac.mdiq.podcini.ui.screens.MainScreen
 import ac.mdiq.podcini.ui.screens.OnlineFeed
-import androidx.compose.material3.SheetValue
 import ac.mdiq.podcini.ui.screens.Queues
 import ac.mdiq.podcini.ui.screens.QuickAccess
 import ac.mdiq.podcini.ui.screens.Search
+import ac.mdiq.podcini.ui.screens.SheetPos
 import ac.mdiq.podcini.ui.screens.Statistics
 import ac.mdiq.podcini.ui.screens.navTo
-import ac.mdiq.podcini.ui.screens.sheetValue
 import ac.mdiq.podcini.ui.screens.searchFeedsOnline
 import ac.mdiq.podcini.ui.screens.setSearchTerms
+import ac.mdiq.podcini.ui.screens.sheetState
 import ac.mdiq.podcini.utils.CrashReportWriter.Companion.crashLogFile
 import ac.mdiq.podcini.utils.EventFlow
 import ac.mdiq.podcini.utils.FlowEvent
@@ -74,7 +74,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -325,11 +324,10 @@ class MainActivity : BaseActivity() {
         if (eventStickySink == null) eventStickySink = lifecycleScope.launch { EventFlow.stickyEvents.collectLatest { event -> Logd(TAG) { "Received sticky event: ${event.TAG}" } } }
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
     private fun handleNavIntent() {
         Logd(TAG) { "handleNavIntent()" }
         episodeForInfo = null
-        if (sheetValue == SheetValue.Expanded) sheetValue = SheetValue.PartiallyExpanded
+        if (sheetState.value == SheetPos.Expanded) sheetState.value = SheetPos.Partial
         when {
             intent.hasExtra(Extras.feed_id.name) -> {
                 val feedId = intent.getLongExtra(Extras.feed_id.name, 0)
@@ -354,10 +352,14 @@ class MainActivity : BaseActivity() {
                 if (!feedurl.isNullOrBlank()) navTo(OnlineFeed(url = feedurl, source = source, shared = isShared))
             }
             intent.hasExtra(Extras.search_string.name) -> {
+                Logd(TAG) { "handleNavIntent search_string" }
                 searchFeedsOnline(query = intent.getStringExtra(Extras.search_string.name))
                 navTo(FindFeeds)
             }
-            intent.getBooleanExtra(Extras.open_player.name, false) -> sheetValue = SheetValue.Expanded
+            intent.getBooleanExtra(Extras.open_player.name, false) -> {
+                Logd(TAG) { "handleNavIntent open_player" }
+                sheetState.value = SheetPos.Expanded
+            }
             intent.hasExtra("shortcut_route") -> {
                 val route = intent.getStringExtra("shortcut_route")
                 Logd(TAG) { "intent.hasExtra(shortcut_route) route $route" }
@@ -396,7 +398,10 @@ class MainActivity : BaseActivity() {
                 }
             }
         }
-        if (intent.getBooleanExtra(Extras.refresh_on_start.name, false)) runOnceOrAsk()
+        if (intent.getBooleanExtra(Extras.refresh_on_start.name, false)) {
+            Logd(TAG) { "handleNavIntent refresh_on_start" }
+            runOnceOrAsk()
+        }
 
         // to avoid handling the intent twice when the configuration changes    TODO: this is not a good way
 //        setIntent(Intent(this@MainActivity, MainActivity::class.java))

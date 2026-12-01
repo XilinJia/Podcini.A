@@ -8,6 +8,7 @@ import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.toastMessagesFlow
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,17 +66,25 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -83,6 +92,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -591,5 +601,47 @@ fun TagSettingDialog(tagType: TagType, existingTags: Set<String>, multiples: Boo
                 }) { Text(stringResource(R.string.confirm_label)) }
             }
         }
+    }
+}
+
+@Composable
+fun DismissOnPullDown(onDismiss: () -> Unit, modifier: Modifier = Modifier, dismissFraction: Float = 0.25f, content: @Composable () -> Unit) {
+    val TAG = "DismissOnPullDown"
+    var offsetPx by remember { mutableFloatStateOf(0f) }
+    var heightPx by remember { mutableFloatStateOf(0f) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val connection = remember {
+        object : NestedScrollConnection {
+            private var contentScrolled = false
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y >= 0f || offsetPx <= 0f) return Offset.Zero
+                val new = (offsetPx + available.y).coerceAtLeast(0f)
+                val consumed = new - offsetPx
+                offsetPx = new
+                return Offset(0f, consumed)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput) return Offset.Zero
+                if (consumed.y > 0f) contentScrolled = true
+                if (available.y <= 0f || contentScrolled) return Offset.Zero
+                offsetPx += available.y
+                return Offset(0f, available.y)
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                contentScrolled = false
+                Logd(TAG) {"onPreFling $offsetPx"}
+                if (offsetPx <= 0f) return Velocity.Zero
+                val dismiss = offsetPx > heightPx * dismissFraction || available.y > 2000f
+                animate(offsetPx, if (dismiss) heightPx else 0f, available.y) { v, _ -> offsetPx = v }
+                if (dismiss) currentOnDismiss()
+                return available
+            }
+        }
+    }
+    Box(modifier.onSizeChanged { heightPx = it.height.toFloat() }.nestedScroll(connection).graphicsLayer {
+        translationY = offsetPx
+        alpha = if (heightPx > 0f) 1f - (offsetPx / heightPx) * 0.5f else 1f
+    }) {
+        content()
     }
 }

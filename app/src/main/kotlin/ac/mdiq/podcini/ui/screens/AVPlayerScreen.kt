@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package ac.mdiq.podcini.ui.screens
 
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
@@ -82,7 +80,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -102,12 +99,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -117,6 +112,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -134,6 +130,7 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -148,7 +145,6 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -183,7 +179,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -191,7 +186,16 @@ private const val TAG = "AudioPlayerScreen"
 
 private var actPlayerId by mutableIntStateOf(0)
 
-var sheetValue by mutableStateOf(SheetValue.PartiallyExpanded)
+enum class SheetPos { Hidden, Partial, Expanded }
+
+@Stable
+class SheetState(initial: SheetPos = SheetPos.Partial) {
+    var value by mutableStateOf(initial)
+    internal val offset = Animatable(1e6f)
+    internal var initialized = false
+}
+
+val sheetState = SheetState(SheetPos.Partial)
 
 class AVPlayerVM0: ViewModel() {
     var landscape by mutableStateOf(false)
@@ -392,7 +396,9 @@ fun ControlUI(vm: AVPlayerVM) {
                     Logd(TAG) { "detectHorizontalDragGestures velocity: $velocity distance: $distance" }
                     val shouldSwipe = abs(distance) > swipeDistanceThreshold && abs(velocity) > swipeVelocityThreshold
                     if (shouldSwipe) {
-                        if (distance < 0) sheetValue = SheetValue.Hidden
+                        if (distance < 0) {
+                            sheetState.value = SheetPos.Hidden
+                        }
                         else showSleepTimeDialog = true
                     }
 //                    offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
@@ -402,19 +408,19 @@ fun ControlUI(vm: AVPlayerVM) {
     }) {
         AsyncImage(model = ImageRequest.Builder(context).data(episode?.images?.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.width(50.dp).height(50.dp).border(border = BorderStroke(1.dp, borderColor)).padding(start = 5.dp).combinedClickable(
             onClick = {
-                Logd(TAG) { "playerUi icon was clicked $sheetValue" }
+                Logd(TAG) { "playerUi icon was clicked ${sheetState.value}" }
                 actPlayerId = vm.playerId
-                if (sheetValue == SheetValue.PartiallyExpanded) {
+                if (sheetState.value == SheetPos.Partial) {
                     episode?.let {
                         if (playbackService == null) PlaybackStarter(it).start(vm.playerId)
-                        sheetValue = SheetValue.Expanded
+                        sheetState.value = SheetPos.Expanded
                     }
-                } else sheetValue = SheetValue.PartiallyExpanded
+                } else sheetState.value = SheetPos.Partial
             },
             onLongClick = {
                 vm.episodeFeed?.let {
                     navTo(FeedDetails(it.id))
-                    sheetValue = SheetValue.PartiallyExpanded
+                    sheetState.value = SheetPos.Partial
                 }
             }))
         val buttonSize = 46.dp
@@ -629,27 +635,25 @@ fun AVPlayerScreen() {
     if (!vm0.landscape) vms[actPlayerId].showActionBar = true
 
     LaunchedEffect(key1 = curMedia0?.id) {
-        Logd(TAG) { "LaunchedEffect curMediaId: ${curMedia0?.title}" }
+        Logd(TAG) { "LaunchedEffect curMedia0: ${curMedia0?.title}" }
         displayedChapterIndex = -1
         vms[0].episodeFeed = curMedia0?.feed
-        if (sheetValue == SheetValue.Hidden && vms[0].episodeFeed != null) sheetValue = SheetValue.PartiallyExpanded
+        if (sheetState.value == SheetPos.Hidden && vms[0].episodeFeed != null) sheetState.value = SheetPos.Partial
     }
-
     LaunchedEffect(key1 = curMedia1?.id) {
-        Logd(TAG) { "LaunchedEffect curMediaId: ${curMedia1?.title}" }
+        Logd(TAG) { "LaunchedEffect curMedia1: ${curMedia1?.title}" }
         displayedChapterIndex = -1
         vms[1].episodeFeed = curMedia1?.feed
-        if (sheetValue == SheetValue.Hidden && vms[1].episodeFeed != null) sheetValue = SheetValue.PartiallyExpanded
+        if (sheetState.value == SheetPos.Hidden && vms[1].episodeFeed != null) sheetState.value = SheetPos.Partial
     }
-
-    LaunchedEffect(sheetValue, actPlayerId, curMedia?.id) {
-        Logd(TAG) { "LaunchedEffect(isBSExpanded, curItem?.id) isBSExpanded: $sheetValue" }
-        if (sheetValue == SheetValue.Expanded) vm0.sleepTimerActive = isSleepTimerActive()
+    LaunchedEffect(sheetState.value, actPlayerId, curMedia?.id) {
+        Logd(TAG) { "LaunchedEffect(sheetValue, actPlayerId, curMedia?.id) sheetValue: ${sheetState.value}" }
+        if (sheetState.value == SheetPos.Expanded) vm0.sleepTimerActive = isSleepTimerActive()
     }
 
     LaunchedEffect(actPlayerId, curMedia?.position) {
         curMedia?.let {
-            if (sheetValue == SheetValue.Expanded) {
+            if (sheetState.value == SheetPos.Expanded) {
                 chapterIndex = it.chapterIndexAt(it.position)
                 displayedChapterIndex = if (it.position > it.duration || chapterIndex >= it.chapters.size - 1) it.chapters.size - 1 else chapterIndex
                 Logd(TAG) { "LaunchedEffect(curEpisode?.position) chapterIndex $chapterIndex $displayedChapterIndex" }
@@ -701,8 +705,6 @@ fun AVPlayerScreen() {
 
     var cueIndex by remember { mutableIntStateOf(-1) }
     var showTransDialog by remember { mutableStateOf(false) }
-//    if (showTransDialog && curMedia != null) TranscriptPopup(curMedia, player = player, cueIndex = cueIndex) { showTransDialog = false }
-
     var showCaption by remember { mutableStateOf(false) }
 
     LaunchedEffect(showCaption, player?.status, showTransDialog, curMedia?.id, curMedia?.transcriptStartPos) {
@@ -717,7 +719,7 @@ fun AVPlayerScreen() {
     fun PlayerUI(vm: AVPlayerVM, modifier: Modifier) {
         val player by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
         val episode by player?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-//        Logd(TAG) { "PlayerUI vm.playerId: ${vm.playerId} ${episode?.id}" }
+        Logd(TAG) { "PlayerUI vm.playerId: ${vm.playerId} ${episode?.id}" }
         Box(modifier = modifier.fillMaxWidth().height(100.dp).border(1.dp, MaterialTheme.colorScheme.tertiary)) {
             AsyncImage(model = (episode?.images?.firstOrNull() ?: episode?.feed?.images?.firstOrNull())?.href, imageLoader = imageLoader, contentDescription = "bgImage", contentScale = ContentScale.FillBounds, error = painterResource(R.drawable.teaser), modifier = Modifier.matchParentSize().blur(radiusX = 3.dp, radiusY = 3.dp))
             Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)))
@@ -742,7 +744,7 @@ fun AVPlayerScreen() {
         val episode = episode_ ?: return
         val client = remember(episode.id) { clientByEpisode(episode) }
         if (vm.showActionBar) Row(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Filled.ArrowDropDown, tint = textColor, contentDescription = "Collapse", modifier = Modifier.clickable { sheetValue = SheetValue.PartiallyExpanded })
+            Icon(imageVector = Icons.Filled.ArrowDropDown, tint = textColor, contentDescription = "Collapse", modifier = Modifier.clickable { sheetState.value = SheetPos.Partial })
             if (vm0.landscape) Column {
                 Text(text = episode.title?:"", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(text = episode.feed?.title?:"", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -820,7 +822,7 @@ fun AVPlayerScreen() {
         val mediaType = remember(episode.id) { episode.mediaType }
         val client = remember(episode.id) { clientByEpisode(episode) }
         Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Filled.ArrowDropDown, tint = textColor, contentDescription = "Collapse", modifier = Modifier.clickable { sheetValue = SheetValue.PartiallyExpanded })
+            Icon(imageVector = Icons.Filled.ArrowDropDown, tint = textColor, contentDescription = "Collapse", modifier = Modifier.clickable { sheetState.value = SheetPos.Partial })
             if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), contentDescription = "transcript", modifier = Modifier.clickable { showTransDialog = true })
             if (mediaType == MediaType.VIDEO && client?.attributes?.hasSeparateAVs == true) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fullscreen_24), tint = textColor, contentDescription = "Play video",
                 modifier = Modifier.clickable {
@@ -945,13 +947,13 @@ fun AVPlayerScreen() {
                                     else Logt(TAG, "curEpisode is not set, no navigation options")
                                 }
                             }
-                            sheetValue = SheetValue.PartiallyExpanded
+                            sheetState.value = SheetPos.Partial
                         }
                         offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
                     }
                 },
             )
-        }.offset { IntOffset(offsetX.value.roundToInt(), 0) }) {
+        }.graphicsLayer { translationX = offsetX.value }) {
             SelectionContainer { Text(episode.title ?: "No title", textAlign = TextAlign.Center, color = textColor, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp)) }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(modifier = Modifier.weight(0.1f))
@@ -980,7 +982,7 @@ fun AVPlayerScreen() {
             SelectionContainer { Text((vm.episodeFeed?.title?:"").trim(), textAlign = TextAlign.Center, color = buttonColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp).clickable {
                 navTo(FeedDetails(feedId = vm.episodeFeed?.id?:-1L))
                 episodeForInfo = null
-                sheetValue = SheetValue.PartiallyExpanded
+                sheetState.value = SheetPos.Partial
             }) }
             if (episode.captionCues.isNotEmpty()) {
                 val captionPrev = remember(cueIndex) { if (cueIndex>0) episode.captionCues[cueIndex-1] else null }
@@ -1000,7 +1002,7 @@ fun AVPlayerScreen() {
                     })
                 }
             }
-            EpisodeDetails(episode, fetchWebdata = sheetValue == SheetValue.Expanded, fetchChapters = true)
+            EpisodeDetails(episode, fetchWebdata = sheetState.value == SheetPos.Expanded, fetchChapters = true)
             val imgLarge = remember(episode.id, displayedChapterIndex) {
                 if (displayedChapterIndex == -1 || episode.chapters.isEmpty() || episode.chapters[displayedChapterIndex].imageUrl.isNullOrEmpty()) (episode.images.firstOrNull() ?: episode.feed?.images?.firstOrNull())?.href
                 else EmbeddedChapterImage.getModelFor(episode, displayedChapterIndex)?.toString()
@@ -1071,12 +1073,31 @@ fun AVPlayerScreen() {
     }
 
 //    Logd(TAG) { "landscape: ${vm.landscape}" }
-    if (vm0.landscape && playingVideo && sheetValue == SheetValue.Expanded) Box {
+    if (vm0.landscape && playingVideo && sheetState.value == SheetPos.Expanded) Box {
         FullScreenVideoPlayer(vms[actPlayerId])
         VideoToolBar(vms[actPlayerId], modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
-    } else Box(modifier = Modifier.fillMaxWidth().then(if (sheetValue == SheetValue.PartiallyExpanded) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else { Modifier.windowInsetsPadding(WindowInsets.systemBars) })) {
-        Column(Modifier.align(if (sheetValue == SheetValue.PartiallyExpanded) Alignment.TopCenter else Alignment.BottomCenter).zIndex(1f)) {
-//            Logd(TAG) { "activeTheatres: $theatresCount playerMinHeight: $playerMinHeight" }
+    } else Box(modifier = Modifier.fillMaxWidth().then(if (sheetState.value == SheetPos.Partial) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else { Modifier.windowInsetsPadding(WindowInsets.systemBars) })) {
+        if (sheetState.value == SheetPos.Expanded) {
+            Column(Modifier.padding(bottom = playerMinHeight.dp)) {
+                if (playingVideo) {
+                    VideoToolBar(vms[actPlayerId])
+                    VideoPlayer(vms[actPlayerId])
+                } else Toolbar(vms[actPlayerId])
+                Row(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.playlist_play), tint = buttonColor, contentDescription = "queues icon", modifier = Modifier.width(24.dp).height(24.dp))
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_left_alt_24), tint = textColor, contentDescription = "left_arrow", modifier = Modifier.width(24.dp).height(24.dp))
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_right_alt_24), tint = textColor, contentDescription = "right_arrow", modifier = Modifier.width(24.dp).height(24.dp))
+                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_feed), tint = buttonColor, contentDescription = "feed icon", modifier = Modifier.width(24.dp).height(24.dp))
+                }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    DetailUI(vms[actPlayerId], modifier = Modifier.fillMaxSize())
+                    if (showTransDialog && curMedia != null) TranscriptOverlay(curMedia, player = player, cueIndex = cueIndex) { showTransDialog = false }
+                }
+            }
+        }
+        Column(Modifier.align(if (sheetState.value == SheetPos.Partial) Alignment.TopCenter else Alignment.BottomCenter).zIndex(1f)) {
+            Logd(TAG) { "activeTheatres: $theatresCount playerMinHeight: $playerMinHeight sheetValue: ${sheetState.value}" }
             if (theatresCount == 2) {
                 PlayerUI(vms[1], Modifier)
                 val sliderState = rememberSliderState(value = 0.5f)
@@ -1102,25 +1123,6 @@ fun AVPlayerScreen() {
                     })
             }
             PlayerUI(vms[0], Modifier)
-        }
-        if (sheetValue == SheetValue.Expanded) {
-            Column(Modifier.padding(bottom = playerMinHeight.dp)) {
-                if (playingVideo) {
-                    VideoToolBar(vms[actPlayerId])
-                    VideoPlayer(vms[actPlayerId])
-                } else Toolbar(vms[actPlayerId])
-                Row(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.playlist_play), tint = buttonColor, contentDescription = "queues icon", modifier = Modifier.width(24.dp).height(24.dp))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_left_alt_24), tint = textColor, contentDescription = "left_arrow", modifier = Modifier.width(24.dp).height(24.dp))
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_right_alt_24), tint = textColor, contentDescription = "right_arrow", modifier = Modifier.width(24.dp).height(24.dp))
-                    Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_feed), tint = buttonColor, contentDescription = "feed icon", modifier = Modifier.width(24.dp).height(24.dp))
-                }
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    DetailUI(vms[actPlayerId], modifier = Modifier.fillMaxSize())
-                    if (showTransDialog && curMedia != null) TranscriptOverlay(curMedia, player = player, cueIndex = cueIndex) { showTransDialog = false }
-                }
-            }
         }
     }
 }
