@@ -55,10 +55,10 @@
     <string name="tts_init_failed">TTS başlatılamadı</string>
     <string name="episode_has_no_content">Bölümde içerik yok</string>
 
-    <string name="unrestricted_background_permission_text">Bölüm listesini arka planda başarılı bir şekilde oynatabilmek için Podcini\'nin Kısıtlanmamış Arka Plan Etkinliği İzni\'ne ihtiyacı vardır. Bazı markalarda bunun için özelleştirilmiş ayarlar bulunur, lütfen bunları uygun şekilde ayarladığınızdan emin olun.</string>
 
-    <string name="notification_check_permission">İzni kontrol et</string>
-    <string name="notification_permission_text">Android 13\'ten itibaren, normal yenileme ve oynatma için üst düzey bildirim gereklidir. Alt kategorilerin bildirimlerini isteğinize göre devre dışı bırakabilirsiniz.</string>
+
+
+
 
     <!-- Download Statistics fragment -->
     <string name="total_size_downloaded_podcasts">Cihazda bulunan bölümlerin toplam boyutu</string>

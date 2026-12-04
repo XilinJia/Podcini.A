@@ -38,7 +38,7 @@
     <string name="language_not_supported_by_tts">この言語はTTSではサポートされていません</string>
     <string name="tts_init_failed">TTSの初期化に失敗しました</string>
     <string name="episode_has_no_content">エピソードにはコンテンツがありません</string>
-    <string name="unrestricted_background_permission_text">バックグラウンドでエピソードのリストを正常に再生するには、Podciniは無制限のバックグラウンドアクティビティの許可を必要とします。 いくつかのブランドに注意してください, このためのsustomazed設定があります, それに応じてそれらを設定することを確認してください.</string>
+
     <string name="notification_permission_text">Android 13 以降、通常の更新と再生にはトップレベルの通知が必要です。
         ご希望に応じて、サブカテゴリの通知を禁止することができます。
     </string>

@@ -38,8 +38,8 @@
     <string name="language_not_supported_by_tts">The language is not supported by TTS</string>
     <string name="tts_init_failed">TTS init failed</string>
     <string name="episode_has_no_content">Episode has not content</string>
-    <string name="unrestricted_background_permission_text">In order to successfully play a list of episodes in the background, Podcini needs Permission for Unrestricted Background Activity. Note on some brands, there are sustomized settings for this, please ensure to set them accordingly.</string>
-    <string name="notification_permission_text">Since Android 13, top level notification is needed for normal refresh and playback. You may disallow notifications of sub-catergories at your wish.</string>
+
+
     <!-- Download Statistics fragment -->
     <string name="total_size_downloaded_podcasts">Besar ukuran episode yang tersimpan di perangkat ini</string>
     <!-- Main activity -->

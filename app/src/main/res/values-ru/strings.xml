@@ -38,8 +38,8 @@
     <string name="language_not_supported_by_tts">Язык не поддерживается TTS</string>
     <string name="tts_init_failed">Сбой инициализации TTS</string>
     <string name="episode_has_no_content">Эпизод не содержит содержимого</string>
-    <string name="unrestricted_background_permission_text">Для успешного воспроизведения списка эпизодов в фоновом режиме, Podcini требуется разрешение на неограниченную фоновую активность. Обратите внимание на некоторые бренды, есть настройки для этого, пожалуйста, установите их соответственно.</string>
-    <string name="notification_permission_text">Начиная с Android 13, для перезагрузки и воспроизведения требуются уведомления верхнего уровня. Вы можете запретить оповещения субкатеры по вашему желанию.</string>
+
+
     <!-- Download Statistics fragment -->
     <string name="total_size_downloaded_podcasts">Общий размер выпусков на устройстве</string>
     <!-- Main activity -->

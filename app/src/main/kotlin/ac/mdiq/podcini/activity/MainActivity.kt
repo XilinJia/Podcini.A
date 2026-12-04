@@ -18,7 +18,6 @@ import ac.mdiq.podcini.storage.database.migrationProg
 import ac.mdiq.podcini.storage.database.migrationStep
 import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsert
-import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.utils.autoBackup
@@ -62,33 +61,31 @@ import android.os.PowerManager
 import android.os.StrictMode
 import android.provider.Settings
 import android.view.View
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.RequiresApi
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -104,39 +101,73 @@ import kotlinx.coroutines.withContext
 class MainActivity : BaseActivity() {
     private var intentState by mutableStateOf<Intent?>(null)
 
-    private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
-        Logt(TAG, getString(R.string.notification_permission_text))
-        if (isGranted) {
-            checkAndRequestUnrestrictedBackgroundActivity()
-            return@registerForActivityResult
-        }
-        confirm(title = getString(R.string.notification_check_permission),
-            message = getString(R.string.notification_permission_text),
-            confirmRes = android.R.string.ok,
-            cancelRes = R.string.cancel_label,
-            onConfirm = { checkAndRequestUnrestrictedBackgroundActivity() },
-            onCancel = { checkAndRequestUnrestrictedBackgroundActivity() })
-    }
-
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun postForNotificationPermission() {
-        confirm(title = getString(R.string.notification_check_permission),
-            message = getString(R.string.notification_permission_text),
-            confirmRes = android.R.string.ok,
-            cancelRes = R.string.cancel_label,
-            onConfirm = { requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-            onCancel = { checkAndRequestUnrestrictedBackgroundActivity() })
-    }
-
-    private var showUnrestrictedBackgroundPermissionDialog by mutableStateOf(false)
-
     private var hasFeedUpdateObserverStarted = false
 
 //    private var hasInitialized = mutableStateOf(false)
 
+    sealed interface RequirementStep {
+        val id: String
+        val condition: () -> Boolean
+        data class RuntimePermission(
+            val permission: String,
+            override val condition: () -> Boolean = { true }
+        ) : RequirementStep {
+            override val id: String = permission
+        }
+        data class IgnoreBatteryOptimizations(
+            override val condition: () -> Boolean = { true }
+        ) : RequirementStep {
+            override val id: String = "IGNORE_BATTERY_OPTIMIZATIONS"
+        }
+    }
+
+    @Composable
+    private fun OrderedRequirementsFlow(steps: List<RequirementStep>, triggerKey: Any = steps, onComplete: (results: Map<String, Boolean>) -> Unit) {
+        val context = LocalContext.current
+        val activeSteps = remember(triggerKey, steps) { steps.filter { it.condition() }.distinctBy { it.id } }
+        var currentIndex by remember(triggerKey, activeSteps) { mutableIntStateOf(0) }
+        val results = remember(triggerKey, activeSteps) { mutableStateMapOf<String, Boolean>() }
+        val permissionLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestPermission()) { granted ->
+            activeSteps.getOrNull(currentIndex)?.let { step -> results[step.id] = granted }
+            currentIndex += 1
+        }
+        fun Context.isIgnoringBatteryOptimizationsSafe(): Boolean {
+            val pm = getSystemService(POWER_SERVICE) as PowerManager
+            return pm.isIgnoringBatteryOptimizations(packageName)
+        }
+        val batterySettingsLauncher = rememberLauncherForActivityResult(contract = ActivityResultContracts.StartActivityForResult()) {
+            activeSteps.getOrNull(currentIndex)?.let { step -> results[step.id] = context.isIgnoringBatteryOptimizationsSafe() }
+            currentIndex += 1
+        }
+        LaunchedEffect(triggerKey, currentIndex, activeSteps) {
+            if (currentIndex >= activeSteps.size) {
+                onComplete(results.toMap())
+                return@LaunchedEffect
+            }
+            val step = activeSteps[currentIndex]
+            if (!step.condition()) {
+                currentIndex += 1
+                return@LaunchedEffect
+            }
+            when (step) {
+                is RequirementStep.RuntimePermission -> {
+                    val granted = ContextCompat.checkSelfPermission(context, step.permission) == PackageManager.PERMISSION_GRANTED
+                    if (granted) {
+                        results[step.id] = true
+                        currentIndex += 1
+                    } else permissionLauncher.launch(step.permission)
+                }
+                is RequirementStep.IgnoreBatteryOptimizations -> {
+                    if (context.isIgnoringBatteryOptimizationsSafe()) {
+                        results[step.id] = true
+                        currentIndex += 1
+                    } else batterySettingsLauncher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply { data = "package:$packageName".toUri() })
+                }
+            }
+        }
+    }
 
     public override fun onCreate(savedInstanceState: Bundle?) {
-//        enableEdgeToEdge()    // not useful, and blocks window topbar in Waydroid
         if (BuildConfig.DEBUG) {
             val builder = StrictMode.ThreadPolicy.Builder()
                 .detectAll()  // Enable all detections
@@ -170,7 +201,22 @@ class MainActivity : BaseActivity() {
             } else {
                 PodciniTheme {
                     intentState?.let {
-                        if (showUnrestrictedBackgroundPermissionDialog) UnrestrictedBackgroundPermissionDialog { showUnrestrictedBackgroundPermissionDialog = false }
+                        var startFlow by remember { mutableStateOf(true) }
+                        var permissionSummary by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+                        val requestItems = remember {
+                            buildList {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(RequirementStep.RuntimePermission(permission = Manifest.permission.POST_NOTIFICATIONS))
+                                add(RequirementStep.IgnoreBatteryOptimizations())
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(RequirementStep.RuntimePermission(permission = Manifest.permission.BLUETOOTH_CONNECT))
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) add(RequirementStep.RuntimePermission(permission = "android.permission.ACCESS_LOCAL_NETWORK"))
+                            }
+                        }
+                        if (startFlow) {
+                            OrderedRequirementsFlow(steps = requestItems, triggerKey = startFlow) { results ->
+                                startFlow = false
+                                permissionSummary = results
+                            }
+                        }
                         MainScreen()
                     }
                 }
@@ -190,10 +236,6 @@ class MainActivity : BaseActivity() {
                     intentState = intent
 
                     timeIt("$TAG after setContent")
-
-                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) postForNotificationPermission()
-                    else checkAndRequestUnrestrictedBackgroundActivity()
-
                     if (savedInstanceState == null) {
                         timeIt("$TAG after checking permission")
                         val currentVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
@@ -227,38 +269,6 @@ class MainActivity : BaseActivity() {
                 }
             }
         }
-    }
-
-    @Composable
-    fun UnrestrictedBackgroundPermissionDialog(onDismiss: () -> Unit) {
-        var dontAskAgain by remember { mutableStateOf(false) }
-        AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = onDismiss, title = { Text("Permission Required") },
-            text = {
-                Column {
-                    Text(stringResource(R.string.unrestricted_background_permission_text))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = dontAskAgain, onCheckedChange = { dontAskAgain = it })
-                        Text(stringResource(R.string.checkbox_do_not_show_again))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (dontAskAgain) appIOScope.launch { upsertBlk(appPrefsFlow!!.value) { it.dont_ask_again_unrestricted_background = true } }
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply { data = "package:$packageName".toUri() }
-                    this@MainActivity.startActivity(intent)
-                    onDismiss()
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_label)) } }
-        )
-    }
-
-    private fun checkAndRequestUnrestrictedBackgroundActivity() {
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-        val isIgnoringBatteryOptimizations = powerManager.isIgnoringBatteryOptimizations(packageName)
-        val dontAskAgain = appPrefsFlow!!.value.dont_ask_again_unrestricted_background
-        if (!isIgnoringBatteryOptimizations && !dontAskAgain) showUnrestrictedBackgroundPermissionDialog = true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

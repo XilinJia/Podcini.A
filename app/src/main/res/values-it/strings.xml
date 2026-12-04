@@ -38,7 +38,7 @@
     <string name="language_not_supported_by_tts">La lingua non è supportata da TTS</string>
     <string name="tts_init_failed">Ingresso TTS fallito</string>
     <string name="episode_has_no_content">L\'episodio non ha contenuto</string>
-    <string name="unrestricted_background_permission_text">Per poter giocare con successo un elenco di episodi in background, Podcini ha bisogno del permesso per attività di background illimitato. Nota su alcune marche, ci sono impostazioni sustomized per questo, assicurati di impostarle di conseguenza.</string>
+
     <string name="notification_permission_text">A partire da Android 13, è necessaria una notifica di livello superiore
         per il normale aggiornamento e riproduzione. Puoi non consentire le notifiche delle sottocategorie come
         desideri.

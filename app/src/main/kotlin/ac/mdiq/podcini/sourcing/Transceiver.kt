@@ -22,8 +22,10 @@ import ac.mdiq.podcini.storage.model.toFeed
 import ac.mdiq.podcini.storage.utils.toUF
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
+import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils
+import android.os.SystemClock
 import io.github.xilinjia.krdb.UpdatePolicy
 import io.ktor.network.selector.SelectorManager
 import io.ktor.network.sockets.BoundDatagramSocket
@@ -57,10 +59,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import kotlinx.io.readString
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okio.buffer
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "Transceiver"
@@ -69,7 +75,12 @@ val socketSelector = SelectorManager(Dispatchers.IO)
 private const val Version = "2"
 
 suspend fun broadcastPresence(udpPort: Int, tcpPort: Int) = withContext(Dispatchers.IO) {
-    val socket = aSocket(socketSelector).udp().bind { broadcast = true }
+    val wifiAddr = NetworkInterface.getNetworkInterfaces().toList()
+        .filter { it.isUp && !it.isLoopback && it.name.startsWith("wlan") }
+        .flatMap { it.interfaceAddresses }
+        .firstOrNull { it.address is Inet4Address }
+        ?.address
+    val socket = aSocket(socketSelector).udp().bind(InetSocketAddress(wifiAddr?.hostAddress ?: "0.0.0.0", 0)) { broadcast = true }
 
     fun computeBroadcast(ip: String, prefixLength: Int): String {
         val ipParts = ip.split(".").map { it.toInt() }
@@ -90,15 +101,26 @@ suspend fun broadcastPresence(udpPort: Int, tcpPort: Int) = withContext(Dispatch
     val myIp = NetworkUtils.getLocalIpAddress() ?: return@withContext
     val mask = computeBroadcast(myIp, 24)
     val message = "PodciniReceiver:$myIp:$tcpPort:${appAttribsFlow!!.value.name}:${appAttribsFlow!!.value.uniqueId}:$Version"
+    val blockedUntil = mutableMapOf<String, Long>()   // target -> next retry time (ms)
     try {
         while (isActive) {
-            listOf("255.255.255.255", mask).forEach { socket.send(Datagram(buildPacket { writeText(message) }, InetSocketAddress(it, udpPort))) }
-            Logd(TAG) { "broadcastPresence send to udp port: $udpPort $message" }
+            val now = SystemClock.elapsedRealtime()
+            listOf(mask, "255.255.255.255").forEach { target ->
+                if ((blockedUntil[target] ?: 0L) > now) return@forEach
+                try {
+                    Logd(TAG) { " send udp message to $target"}
+                    socket.send(Datagram(buildPacket { writeText(message) }, InetSocketAddress(target, udpPort)))
+                    blockedUntil.remove(target)
+                } catch (e: IOException) {
+                    blockedUntil[target] = now + 60_000
+                    Logs(TAG, "broadcast to $target failed (${e.message}), backing off 60s")
+                }
+            }
             delay(2000.milliseconds)
         }
     }
     catch (e: CancellationException) { Logd(TAG) { "listener socket is canceled" } }
-    catch (e: Exception) { Loge(TAG, e, "broadcastPresence error") }
+    catch (e: Exception) { Logs(TAG, e, "broadcastPresence error") }
     finally { socket.close() }
 }
 

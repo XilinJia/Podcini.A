@@ -1,9 +1,16 @@
+# 12.24.1
+
+* amended permission request work flow, added local network permission for Android 17
+* in Android 17, fixed receive content in Library
+* make toast messages shown over any dialog
+* explanation of requested permissions are add in Readme
+
 # 12.24.0
 
 * enabled refresh setting in FeedSettings for Live synthetic feed
 * removed the shitty bottom sheet, made a custom sheet
 * improved swipe efficiency in episode lists
-* EpisodeInfo takes swipe actions: down closes it; left/right epens next/previous episode on list
+* EpisodeInfo takes swipe actions: down closes it; left/right opens next/previous episode on list
 * in header of FeedDetails, swpie down closes the screen
 
 # 12.23.1

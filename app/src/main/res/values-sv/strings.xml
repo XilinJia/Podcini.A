@@ -38,8 +38,8 @@
     <string name="language_not_supported_by_tts">Språket stöds inte av TTS</string>
     <string name="tts_init_failed">TTS init misslyckades</string>
     <string name="episode_has_no_content">Avsnittet har inte innehåll</string>
-    <string name="unrestricted_background_permission_text">För att framgångsrikt kunna spela upp en lista över avsnitt i bakgrunden behöver Podcini tillstånd för obegränsad bakgrundsaktivitet. Observera på vissa märken, det finns sustomized inställningar för detta, vänligen se till att ställa in dem i enlighet med detta.</string>
-    <string name="notification_permission_text">Sedan Android 13, högsta nivå anmälan behövs för normal uppdatera och uppspelning. Du kan inte tillåta meddelanden om sub-catergories på din önskan.</string>
+
+
     <!-- Download Statistics fragment -->
     <string name="total_size_downloaded_podcasts">Totala storleken för alla episoder på enheten</string>
     <!-- Main activity -->

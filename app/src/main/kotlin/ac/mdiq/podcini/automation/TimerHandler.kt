@@ -114,7 +114,6 @@ fun requestExactAlarmPermission() {
         val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
             data = Uri.fromParts("package", context.packageName, null)
         }
-
         if (context is ComponentActivity) context.startActivity(intent)
         else Loge(TAG, "Cannot request permission without an Activity context.")
     }

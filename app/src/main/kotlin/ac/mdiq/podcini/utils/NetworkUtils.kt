@@ -182,14 +182,20 @@ object NetworkUtils {
     }
 
     fun getLocalIpAddress(): String? {
-        try {
-            val interfaces = NetworkInterface.getNetworkInterfaces().toList()
-            for (intf in interfaces) {
-                val addrs = intf.inetAddresses.toList()
-                for (addr in addrs) if (!addr.isLoopbackAddress && addr is Inet4Address) return addr.hostAddress
-            }
-        } catch (ex: Exception) { ex.printStackTrace() }
-        return null
+//        try {
+//            val interfaces = NetworkInterface.getNetworkInterfaces().toList()
+//            for (intf in interfaces) {
+//                val addrs = intf.inetAddresses.toList()
+//                for (addr in addrs) if (!addr.isLoopbackAddress && addr is Inet4Address) return addr.hostAddress
+//            }
+//        } catch (ex: Exception) { ex.printStackTrace() }
+//        return null
+        return NetworkInterface.getNetworkInterfaces().toList()
+            .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<Inet4Address>()
+            .firstOrNull { !it.isLoopbackAddress }
+            ?.hostAddress
     }
 
     private fun normalizePathSegments(input: List<String>): List<String> {

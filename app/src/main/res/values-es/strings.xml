@@ -38,7 +38,7 @@
     <string name="language_not_supported_by_tts">El idioma no está soportado por TTS</string>
     <string name="tts_init_failed">TTS init falló</string>
     <string name="episode_has_no_content">El episodio no tiene contenido</string>
-    <string name="unrestricted_background_permission_text">Para poder reproducir con éxito una lista de episodios en segundo plano, Podcini necesita Permiso para Actividades en segundo plano sin restricciones. Tenga en cuenta en algunas marcas, hay ajustes sustomizados para esto, por favor asegúrese de establecerlas en consecuencia.</string>
+
     <string name="notification_permission_text">Desde Android 13, se necesita una notificación de nivel superior para la
         actualización y reproducción normales. Puede no permitir notificaciones de subcategorías si lo desea.
     </string>

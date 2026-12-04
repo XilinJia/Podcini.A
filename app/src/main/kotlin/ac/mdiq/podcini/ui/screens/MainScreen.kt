@@ -262,10 +262,10 @@ fun MainScreen() {
         }
     }
 
-    CommonToast(onDismiss = { })
     AnyDialog?.invoke()
     if (commonConfirms.isNotEmpty()) CommonConfirmDialog(commonConfirms[0])
     if (commonMessage != null) LargePoster(commonMessage!!)
+    CommonToast(onDismiss = { })
 
     BackHandler(enabled = handleBackSubScreens.isEmpty()) {
         Logd(TAG) { "BackHandler isBSExpanded: ${sheetState.value}" }

@@ -66,6 +66,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -335,8 +336,8 @@ fun NetworkStorageScreen() {
             val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.identifier), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold, modifier = Modifier.wrapContentWidth())
-//                var name by remember(appAttribs.name) { mutableStateOf(appAttribs.name) }
-                val name = rememberTextFieldState(initialText = appAttribs.name)
+                var name = remember(appAttribs.name) { TextFieldState(appAttribs.name) }
+//                val name = rememberTextFieldState(initialText = appAttribs.name)
                 var showIcon by remember(name.text) { mutableStateOf(name.text != appAttribs.name) }
                 TextField(state = name, modifier = Modifier.trackAsTextField().weight(1f).padding(start = 8.dp),
                     trailingIcon = {

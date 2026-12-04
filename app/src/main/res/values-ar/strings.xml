@@ -36,7 +36,7 @@
     <string name="language_not_supported_by_tts">اللغة غير مدعومة من قبل TTS</string>
     <string name="tts_init_failed">فشل إدخال TTS</string>
     <string name="episode_has_no_content">الحلقة ليس لها محتوى</string>
-    <string name="unrestricted_background_permission_text">من أجل تشغيل قائمة الحلقات بنجاح في الخلفية، يحتاج Podcini إلى إذن لنشاط غير مقيد. ملاحظة على بعض العلامات التجارية، هناك إعدادات معتدلة لهذا، يرجى التأكد من تعيينها وفقا لذلك.</string>
+
     <string name="notification_permission_text">منذ Android 13، هناك حاجة إلى إشعار المستوى الأعلى للتحديث والتشغيل
         العادي. يمكنك عدم السماح بإشعارات الفئات الفرعية حسب رغبتك.
     </string>

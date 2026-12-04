@@ -38,7 +38,7 @@
     <string name="language_not_supported_by_tts">Język nie jest obsługiwany przez TTS</string>
     <string name="tts_init_failed">TTS init nie powiodło się</string>
     <string name="episode_has_no_content">Odcinek nie ma zawartości</string>
-    <string name="unrestricted_background_permission_text">Aby pomyślnie odtworzyć listę odcinków w tle, Podcini potrzebuje uprawnień do nieograniczonej aktywności w tle. Uwaga na temat niektórych marek, istnieją dla tego ustawienia podniesione, upewnij się, że zostały odpowiednio ustawione.</string>
+
     <string name="notification_permission_text">Od wersji Androida 13 do normalnego odświeżania i odtwarzania potrzebne
         są powiadomienia najwyższego poziomu. Na własne życzenie możesz wyłączyć powiadomienia o podkategoriach.
     </string>

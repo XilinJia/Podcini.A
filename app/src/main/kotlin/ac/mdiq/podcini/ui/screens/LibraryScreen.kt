@@ -26,7 +26,6 @@ import ac.mdiq.podcini.storage.database.feedCountFlow
 import ac.mdiq.podcini.storage.database.queuesFlow
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
@@ -45,7 +44,6 @@ import ac.mdiq.podcini.storage.utils.findRootForUri
 import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
-
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.PutToQueueDialog
@@ -77,7 +75,9 @@ import android.app.Activity.RESULT_OK
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.view.Gravity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -119,6 +119,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -182,6 +183,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
@@ -1563,10 +1565,8 @@ fun LibraryScreen() {
 
         @Composable
         fun ReceiveContentDialog() {
-//            var tcpPort by remember(appAttribs.transceivePort) { mutableIntStateOf(appAttribs.transceivePort) }
-            val tcpPort = rememberTextFieldState(initialText = appAttribs.transceivePort.toString())
-//            var udpPort by remember(appAttribs.udpPort) { mutableIntStateOf(appAttribs.udpPort) }
-            val udpPort = rememberTextFieldState(initialText = appAttribs.udpPort.toString())
+            var tcpPort = remember(appAttribs.transceivePort) { TextFieldState(appAttribs.transceivePort.toString()) }
+            var udpPort = remember(appAttribs.udpPort) { TextFieldState(appAttribs.udpPort.toString()) }
             val ip = remember { getLocalIpAddress() }
             var contentType by remember { mutableStateOf(ContentType.Feed) }
             var receiver by remember { mutableStateOf<Receiver?>(null) }
@@ -1589,7 +1589,7 @@ fun LibraryScreen() {
                         if (receiveJob == null) Row(modifier = Modifier.fillMaxWidth().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f))
                             TextField(state = tcpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.port_label)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().weight(1f))
-                        } else Text("Receiving at port $tcpPort")
+                        } else Text("Receiving at port ${tcpPort.text}")
                         if (receiveJob == null) Row {
                             Text(stringResource(R.string.content_type), modifier = Modifier.padding(end = 5.dp))
                             Spinner(ContentType.entries.map { it.name }, ContentType.Feed.name) { index -> contentType = ContentType.entries.toTypedArray()[index] }
@@ -1601,6 +1601,13 @@ fun LibraryScreen() {
                         val tp = tcpPort.text.toString().toIntOrNull()
                         val up = udpPort.text.toString().toIntOrNull()
                         if (tp == null || up == null) return@TextButton
+                        if (Build.VERSION.SDK_INT >= 37) {
+                            val granted = ContextCompat.checkSelfPermission(context, "android.permission.ACCESS_LOCAL_NETWORK") == PackageManager.PERMISSION_GRANTED
+                            if (!granted) {
+                                Logt(TAG, "ACCESS_LOCAL_NETWORK permission is required.")
+                                return@TextButton
+                            }
+                        }
                         broadcastJob = scope.launch { broadcastPresence(up, tp) }
                         appIOScope.launch {
                             upsert(appAttribs) {
