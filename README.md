@@ -60,11 +60,11 @@ Since Android 17, permission is required to share with other devices on the loca
 </details>
 
 <details> <summary>Android Audo, Car?</summary>
-#### For Podcini to show up on car's HUD with Android Auto, please read AnroidAuto.md for instructions.
+For Podcini to show up on car's HUD with Android Auto, please read AnroidAuto.md for instructions.
 </details>
 
 <details> <summary>Cast to external Speaker?</summary>
-#### If you need to cast to an external speaker or screen, you should install the "play" apk, not the "free" apk, that's about the difference between the two.
+If you need to cast to an external speaker or screen, you should install the "play" apk, not the "free" apk, that's about the difference between the two.
 </details>
 
 <details> <summary>What are the Legacy apks in releases?</summary>
