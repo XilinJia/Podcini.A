@@ -122,14 +122,10 @@ enum class LogsModes(val res: Int) {
 
 class LogsVM: ViewModel() {
     internal var shareLogs by mutableStateOf<List<ShareLog>>(listOf())
-
     internal var deletionLogs by mutableStateOf<List<SubscriptionLog>>(listOf())
-
     internal var downloadLogs by mutableStateOf<List<DownloadResult>>(listOf())
     internal var mode by mutableStateOf(LogsModes.Session )
-
     var count by mutableIntStateOf(0)
-
     var showSuccessLogs by mutableStateOf(false)
 
     init {

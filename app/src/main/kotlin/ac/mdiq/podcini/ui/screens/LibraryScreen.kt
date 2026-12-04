@@ -1565,8 +1565,8 @@ fun LibraryScreen() {
 
         @Composable
         fun ReceiveContentDialog() {
-            var tcpPort = remember(appAttribs.transceivePort) { TextFieldState(appAttribs.transceivePort.toString()) }
-            var udpPort = remember(appAttribs.udpPort) { TextFieldState(appAttribs.udpPort.toString()) }
+            val tcpPort = remember(appAttribs.transceivePort) { TextFieldState(appAttribs.transceivePort.toString()) }
+            val udpPort = remember(appAttribs.udpPort) { TextFieldState(appAttribs.udpPort.toString()) }
             val ip = remember { getLocalIpAddress() }
             var contentType by remember { mutableStateOf(ContentType.Feed) }
             var receiver by remember { mutableStateOf<Receiver?>(null) }

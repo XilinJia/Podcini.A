@@ -3,18 +3,18 @@ package ac.mdiq.podcini.ui.screens
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.PlaybackStarter
-import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.playback.forcePlaybackReset
+import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.sourcing.SourceGatewayClient
 import ac.mdiq.podcini.sourcing.clientByFeed
 import ac.mdiq.podcini.sourcing.clientsHaveMultiQ
 import ac.mdiq.podcini.sourcing.feed.Updater
 import ac.mdiq.podcini.sourcing.typeClientMap
 import ac.mdiq.podcini.storage.database.appPrefsFlow
+import ac.mdiq.podcini.storage.database.feedById
 import ac.mdiq.podcini.storage.database.prefStreamOverDownload
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.AutoDLEQ
 import ac.mdiq.podcini.storage.model.Feed
@@ -36,7 +36,6 @@ import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.playActions
 import ac.mdiq.podcini.ui.actions.streamActions
 import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
-
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
@@ -923,13 +922,15 @@ fun FeedsSettingsScreen() {
                         onClick = {
                             autoDLEQIndex = index
                             appIOScope.launch {
-                                realm.write { for (f in feedsToSet) { findLatest(f)?.let { f ->
-                                    f.autoEnqueue = autoDLEQIndex == 0
-                                    f.autoDownload = false
-                                    if (autoDLEQIndex == 2 && clientByFeed(f)?.supportDownload != false) f.autoDownload = true
-                                    if (f.autoDLEQs.isEmpty()) f.autoDLEQs.add(AutoDLEQ())
-                                    else f.autoDLEQs[0] = AutoDLEQ()
-                                } } }
+                                realm.write {
+                                    for (f in feedsToSet) { findLatest(f)?.let { f ->
+                                        f.autoEnqueue = autoDLEQIndex == 0
+                                        f.autoDownload = false
+                                        if (autoDLEQIndex == 2 && clientByFeed(f)?.supportDownload != false) f.autoDownload = true
+                                        if (f.autoDLEQs.isEmpty()) f.autoDLEQs.add(AutoDLEQ())
+                                        else f.autoDLEQs[0] = AutoDLEQ()
+                                    } }
+                                }
                             }
                         }
                     ) { Text(label, maxLines = 1) }
@@ -944,12 +945,13 @@ fun FeedsSettingsScreen() {
             }
 
             if (autoDLEQIndex in listOf(0, 2)) {
-                var newCache by remember { mutableIntStateOf((feedToSet.autoDLMaxEpisodes)) }
+                var newValue by remember { mutableIntStateOf((feedToSet.autoDLMaxEpisodes)) }
                 @Composable
                 fun SetAutoDLEQCacheDialog(onDismiss: () -> Unit) {
+                    var tmpVal by remember { mutableIntStateOf((feedToSet.autoDLMaxEpisodes)) }
                     CommonPopupCard(onDismiss = onDismiss) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NumberEditor(newCache, label = stringResource(R.string.max_episodes_cache), nz = false, instant = true, modifier = Modifier) { newCache = it }
+                            NumberEditor(tmpVal, label = stringResource(R.string.max_episodes_cache), nz = false, instant = true, modifier = Modifier) { tmpVal = it }
                             //                    counting played
                             var countingPlayed by remember { mutableStateOf(feedToSet.countingPlayed) }
                             if (autoDLEQIndex == 2) Column {
@@ -963,13 +965,14 @@ fun FeedsSettingsScreen() {
                                 HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
                             }
                             Button(onClick = {
-                                if (newCache > 0) {
+                                if (tmpVal > 0) {
                                     appIOScope.launch {
                                         realm.write { for (f in feedsToSet) { findLatest(f)?.let {
-                                            it.autoDLMaxEpisodes = newCache
+                                            it.autoDLMaxEpisodes = tmpVal
                                             if (autoDLEQIndex == 2) it.countingPlayed = countingPlayed
                                         } } }
                                     }
+                                    newValue = tmpVal
                                     onDismiss()
                                 }
                             }) { Text(stringResource(R.string.confirm_label)) }
@@ -983,7 +986,7 @@ fun FeedsSettingsScreen() {
                         if (showDialog.value) SetAutoDLEQCacheDialog(onDismiss = { showDialog.value = false })
                         Text(text = stringResource(R.string.pref_episode_cache_title), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
                         Spacer(modifier = Modifier.width(30.dp))
-                        Text(newCache.toString(), style = MaterialTheme.typography.bodyMedium, color = textColor)
+                        Text(newValue.toString(), style = MaterialTheme.typography.bodyMedium, color = textColor)
                     }
                     Text(text = stringResource(R.string.pref_episode_cache_summary), style = MaterialTheme.typography.bodyMedium, color = textColor)
                 }
@@ -1007,7 +1010,7 @@ fun FeedsSettingsScreen() {
                 @Composable
                 fun ConfigAutoDLEQ(index: Int) {
                     Text(text = stringResource(R.string.algorithm) + " ${index+1}: ", style = CustomTextStyles.titleCustom, color = textColor, modifier = Modifier.padding(start = 20.dp))
-
+                    if (feedsToSet.isNotEmpty()) feedToSet = feedById(feedsToSet[0].id) ?: Feed()
                     val (selectedPolicy, onPolicySelected) = remember(index) { mutableStateOf(feedToSet.autoDLEQs[index].autoDLPolicy) }
                     var episodesSortOrder by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodesSortOrderADL) }
                     var episodeFilter by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodeFilterADL) }

@@ -1,0 +1,2 @@
+* fixed crash when setting multiple feeds to auto-enqueue/download
+* fixed number editor not changing value

@@ -67,6 +67,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -437,10 +438,9 @@ fun SearchBarRow(hintTextRes: Int, defaultText: String, modifier: Modifier = Mod
 @Composable
 fun NumberEditor(initVal: Int, label: String = "seconds", nz: Boolean = true, instant: Boolean = false, modifier: Modifier, cb: (Int)->Unit) {
     val inputVal = remember(initVal) { TextFieldState(initVal.toString()) }
-    val value = remember(inputVal.text) {  inputVal.text.toString().toIntOrNull() }
     var showSet by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    fun set() {
+    fun set(value: Int?) {
         if (nz) {
             if (value != null) {
                 cb(value)
@@ -454,8 +454,9 @@ fun NumberEditor(initVal: Int, label: String = "seconds", nz: Boolean = true, in
     }
     if (instant) {
         LaunchedEffect(inputVal) { snapshotFlow { inputVal.text }.drop(1).collect {
-            showSet = it.toString().toIntOrNull() != null
-            if (showSet) set()
+            val value = it.toString().toIntOrNull()
+            showSet = value != null
+            if (showSet) set(value)
         } }
         TextField(state = inputVal, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(label, style = MaterialTheme.typography.labelSmall) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = modifier.trackAsTextField())
     } else {
@@ -464,7 +465,7 @@ fun NumberEditor(initVal: Int, label: String = "seconds", nz: Boolean = true, in
             showSet = it.toString().toIntOrNull() != null
         } }
         TextField(state = inputVal, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(label, style = MaterialTheme.typography.labelSmall) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = modifier.trackAsTextField(),
-            trailingIcon = { if (showSet) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.size(30.dp).clickable { set(); focusManager.clearFocus() }) })
+            trailingIcon = { if (showSet) Icon(imageVector = Icons.Filled.Settings, contentDescription = "Settings icon", modifier = Modifier.size(30.dp).clickable { set(inputVal.text.toString().toIntOrNull()); focusManager.clearFocus() }) })
     }
 }
 

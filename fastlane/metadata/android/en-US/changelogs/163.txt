@@ -1,0 +1,4 @@
+* amended permission request work flow, added local network permission for Android 17
+* in Android 17, fixed receive content in Library
+* make toast messages shown over any dialog
+* explanation of requested permissions are add in Readme

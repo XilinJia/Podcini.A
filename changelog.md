@@ -1,3 +1,8 @@
+# 12.24.2
+
+* fixed crash when setting multiple feeds to auto-enqueue/download
+* fixed number editor not changing value
+
 # 12.24.1
 
 * amended permission request work flow, added local network permission for Android 17

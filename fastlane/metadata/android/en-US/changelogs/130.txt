@@ -1,7 +1,0 @@
-* on captions popup, help and captions are shown exclusively
-* ensure Download on swipe actions properly filtered
-* in SharedActivity, if first external client is null, added delay for second attempt
-* in Statistics,
-	* Daily/Monthly episodes opens in the full-featured Custom mode in Facets screen
-	* in FeedDialog, added open episodes in Facets screen
-* amended availability conditions of some swipe actions
