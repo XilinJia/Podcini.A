@@ -11,7 +11,7 @@ import ac.mdiq.podcini.sourcing.clientsHaveMultiQ
 import ac.mdiq.podcini.sourcing.feed.Updater
 import ac.mdiq.podcini.sourcing.typeClientMap
 import ac.mdiq.podcini.storage.database.appPrefsFlow
-import ac.mdiq.podcini.storage.database.feedById
+import ac.mdiq.podcini.storage.database.feedsMap
 import ac.mdiq.podcini.storage.database.prefStreamOverDownload
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
@@ -1010,7 +1010,7 @@ fun FeedsSettingsScreen() {
                 @Composable
                 fun ConfigAutoDLEQ(index: Int) {
                     Text(text = stringResource(R.string.algorithm) + " ${index+1}: ", style = CustomTextStyles.titleCustom, color = textColor, modifier = Modifier.padding(start = 20.dp))
-                    if (feedsToSet.isNotEmpty()) feedToSet = feedById(feedsToSet[0].id) ?: Feed()
+                    if (feedsToSet.isNotEmpty()) feedToSet = feedsMap[feedsToSet[0].id] ?: (Feed().apply { autoDLEQs.add(AutoDLEQ()) } )
                     val (selectedPolicy, onPolicySelected) = remember(index) { mutableStateOf(feedToSet.autoDLEQs[index].autoDLPolicy) }
                     var episodesSortOrder by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodesSortOrderADL) }
                     var episodeFilter by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodeFilterADL) }

@@ -386,7 +386,7 @@ fun AssociatedFeedsGrid(feedsAssociated: List<Feed>) {
                         onLongClick = { Logd(TAG) { "long clicked: ${feed.title}" } }))
                 val numEpisodes = remember(feed.episodesCount) { formatWithGrouping(feed.episodesCount.toLong()) }
                 Text(numEpisodes, color = Color.Green, modifier = Modifier.background(Color.Gray).align(Alignment.TopEnd))
-                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).align(Alignment.CenterStart))
+                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).align(Alignment.CenterStart))
             }
         }
     }
@@ -427,6 +427,7 @@ fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int)->Job?) {
                 TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
                 Text(stringResource(R.string.receiver_tag, "$name:$host:$port"))
             }
+            CommonToast(onDismiss = { })
         },
         confirmButton = {
             TextButton(enabled = sendJob == null && host.isNotEmpty(), onClick = {

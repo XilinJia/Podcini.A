@@ -261,10 +261,10 @@ fun TopChartScreen() {
             var debouncedText by remember { mutableStateOf("") }
 
             LaunchedEffect(key1 = vm.textInput) {
-                snapshotFlow { vm.textInput }.debounce(500L.milliseconds).distinctUntilChanged().collectLatest { query ->
-                    if (query.text.length > 1 && debouncedText != query.text) {
-                        debouncedText = query.text.toString()
-                        filteredCountries = vm.countryNamesSort.filter { it.contains(query.text, ignoreCase = true) }.take(5)
+                snapshotFlow { vm.textInput.text }.debounce(500L.milliseconds).distinctUntilChanged().collectLatest { query ->
+                    if (query.length > 1 && debouncedText != query) {
+                        debouncedText = query.toString()
+                        filteredCountries = vm.countryNamesSort.filter { it.contains(query, ignoreCase = true) }.take(5)
                         Logd(TAG) { "input: $query filteredCountries: ${filteredCountries.size}" }
                         expanded = filteredCountries.isNotEmpty()
                     }

@@ -525,7 +525,7 @@ fun ProgressBar(vm: AVPlayerVM) {
         val targetPosition = (episode?.position ?: 0).toFloat().coerceIn(range.start, range.endInclusive)
         val sliderState = remember(range) { SliderState(value = targetPosition, steps = 0, trackRange = range) }
         LaunchedEffect(episode?.position, sliderState.isDragging) { if (!sliderState.isDragging && sliderState.value != targetPosition) sliderState.value = targetPosition }
-        val actColor = MaterialTheme.colorScheme.tertiary
+        val actColor = buttonColor
         val inActColor = MaterialTheme.colorScheme.secondaryFixedDim
         val distColor = remember { distinctColorOf(actColor, inActColor) }
         Slider(state = sliderState, modifier = Modifier.padding(top = 2.dp).height(12.dp), colors = SliderDefaults.colors(activeTrackColor = actColor, inactiveTrackColor = inActColor),
@@ -974,9 +974,9 @@ fun AVPlayerScreen() {
                 Text(episodeDate, textAlign = TextAlign.Center, color = textColor, style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.weight(0.4f))
                 val ratingIconRes by remember(episode.rating) { mutableIntStateOf( Rating.fromCode(episode.rating).res) }
-                Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).width(24.dp).height(24.dp).clickable { showChooseRatingDialog = true })
+                Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = buttonColor, contentDescription = "rating", modifier = Modifier.width(24.dp).height(24.dp).clickable { showChooseRatingDialog = true })
                 Spacer(modifier = Modifier.weight(0.1f))
-                Icon(imageVector = ImageVector.vectorResource(comboAction.iconRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "Combo", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).clickable {  comboAction.performAction(episode) })
+                Icon(imageVector = ImageVector.vectorResource(comboAction.iconRes), tint = buttonColor, contentDescription = "Combo", modifier = Modifier.clickable {  comboAction.performAction(episode) })
                 Spacer(modifier = Modifier.weight(0.1f))
             }
             SelectionContainer { Text((vm.episodeFeed?.title?:"").trim(), textAlign = TextAlign.Center, color = buttonColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp).clickable {

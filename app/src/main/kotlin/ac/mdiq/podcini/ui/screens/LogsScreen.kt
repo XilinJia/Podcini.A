@@ -384,7 +384,7 @@ fun LogsScreen() {
             items(vm.deletionLogs) { log ->
                 Row (verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp).clickable { dialogParam = log }) {
                     val iconRes = remember { fromCode(log.rating).res  }
-                    Icon(imageVector = ImageVector.vectorResource(iconRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).padding(end = 15.dp).width(40.dp).height(40.dp))
+                    Icon(imageVector = ImageVector.vectorResource(iconRes), tint = buttonColor, contentDescription = "rating", modifier = Modifier.padding(end = 15.dp).width(40.dp).height(40.dp))
                     Column {
                         Text(log.type + ": " + formatDateTimeFlex(log.id) + " -- " + formatDateTimeFlex(log.cancelDate), color = textColor)
                         Text(log.title, color = textColor)

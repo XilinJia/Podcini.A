@@ -18,6 +18,7 @@ import ac.mdiq.podcini.ui.compose.ConfirmDialog
 import ac.mdiq.podcini.ui.compose.DatesFilterDialog
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.borderColor
+import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.LogeFor
@@ -458,7 +459,7 @@ fun StatisticsScreen() {
             val spaceBetweenBars = 20f
             val totalContentWidth = remember { bars.size * (barWidth + spaceBetweenBars).toInt() }
             val screenWidth = with(LocalDensity.current) { getAppContext().resources.displayMetrics.widthPixels.toDp() }
-            val barColor = MaterialTheme.colorScheme.tertiary
+            val barColor = buttonColor
             Canvas(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp).width(if (totalContentWidth.dp > screenWidth) totalContentWidth.dp else screenWidth).height(150.dp).border(1.dp, barColor)
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->

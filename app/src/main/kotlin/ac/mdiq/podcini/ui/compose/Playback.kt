@@ -530,7 +530,7 @@ fun SleepTimerDialog(onDismiss: () -> Unit) {
 
 @Composable
 fun PlayRandom(episodes: List<Episode>, playNext: Boolean = false) {
-    if (episodes.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.random_svgrepo_com), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "random", modifier = Modifier.clickable {
+    if (episodes.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.random_svgrepo_com), tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {
         val item = episodes.random()
         PlaybackStarter(item).shouldStreamThisTime(null).start(0)
         if (!playNext) actQueueFlow.value = tmpQueue()

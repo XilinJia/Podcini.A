@@ -370,10 +370,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
         }
         if (feed != null && showSortDialog) {
             vm.showHeader = false
-            EpisodeSortDialog(initOrder = feed!!.episodeSortOrder, feed = feed, onDismiss = {
-                vm.showHeader = true
-                showSortDialog = false
-            }) { order ->
+            EpisodeSortDialog(initOrder = feed!!.episodeSortOrder, feed = feed, onDismiss = { vm.showHeader = true; showSortDialog = false }) { order ->
                 Logd(TAG) { "persist Episode SortOrder_" }
                 appIOScope.launch { upsert(feed!!) { it.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC } }
             }
@@ -538,7 +535,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                     Text(feed?.title ?: "No title", color = textColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, top = 4.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (feed != null) {
                         val ratingIconRes = remember(feed?.rating) { Rating.fromCode(feed?.rating ?: 0).res }
-                        Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 5.dp).background(MaterialTheme.colorScheme.tertiaryContainer).clickable { showChooseRatingDialog = true })
+                        Icon(imageVector = ImageVector.vectorResource(ratingIconRes), tint = buttonColor, contentDescription = "rating", modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 5.dp).clickable { showChooseRatingDialog = true })
                     }
                 }
                 if (screenMode != FeedScreenMode.Info) InforBar(swipeActions) {
@@ -594,7 +591,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                             val ratingRes = remember(sLog.id) { fromCode(sLog.rating).res }
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp)) {
                                 Text(stringResource(R.string.rating_label), color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 5.dp))
-                                Icon(imageVector = ImageVector.vectorResource(ratingRes), tint = MaterialTheme.colorScheme.tertiary, contentDescription = null)
+                                Icon(imageVector = ImageVector.vectorResource(ratingRes), tint = buttonColor, contentDescription = null)
                             }
                             if (!sLog.description.isNullOrBlank()) Text(sLog.description ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
                             val cancelDate = remember(sLog.id) { formatAbbrev(sLog.cancelDate) }

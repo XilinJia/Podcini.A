@@ -7,7 +7,6 @@ import ac.mdiq.podcini.storage.database.createSynthetic
 import ac.mdiq.podcini.storage.database.feedsMap
 import ac.mdiq.podcini.storage.database.getEpisodes
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.CATALOG_VOLUME_ID_START
 import ac.mdiq.podcini.storage.model.Episode
@@ -65,7 +64,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okio.buffer
 import java.net.Inet4Address
-import java.net.InetAddress
 import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.milliseconds
 

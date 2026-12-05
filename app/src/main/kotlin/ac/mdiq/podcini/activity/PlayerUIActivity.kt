@@ -3,7 +3,7 @@ package ac.mdiq.podcini.activity
 import ac.mdiq.podcini.config.AppConfig.initialize
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.sourcing.AppGatewayRegistry
-import ac.mdiq.podcini.ui.compose.AppThemes
+import ac.mdiq.podcini.ui.compose.AppTheme
 import ac.mdiq.podcini.ui.compose.PodciniTheme
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.screens.AVPlayerVM
@@ -43,7 +43,7 @@ class PlayerUIActivity : ComponentActivity() {
         AppGatewayRegistry.ensureSourceClients()
 
         setContent {
-            PodciniTheme(AppThemes.BLACK) {
+            PodciniTheme(AppTheme.BLACK) {
                 val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
                 ModalBottomSheet(onDismissRequest = { finish() }, dragHandle = null, sheetGesturesEnabled = false, shape = MaterialTheme.shapes.small, sheetState = sheetState, containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
                     val vm: AVPlayerVM = viewModel(key = "0", factory = viewModelFactory { initializer { AVPlayerVM(playerId = 0) } })

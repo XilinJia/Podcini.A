@@ -440,7 +440,7 @@ fun QueuesScreen(id: Long = -1L) {
                     if (vm.queuesMode == QueuesScreenMode.Queue) {
                         val name = remember(curQueue.id, actQueue.id, curIndex, queueNames.size) { (if (curQueue.id == actQueue.id) "> " else "") + if (curIndex in queueNames.indices) queueNames[curIndex].ifBlank { "No name" } else "No name" }
 //                        Logd(TAG) { "name: ${curQueue.id} ${actQueue.id} $curIndex [${queueNames.joinToString()}] $name" }
-                        Text(name, maxLines = 1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.scale(scaleX = 1f, scaleY = 1.8f).combinedClickable(onClick = { showChooseQueue = true }, onLongClick = {
+                        Text(name, maxLines = 1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = buttonColor, modifier = Modifier.scale(scaleX = 1f, scaleY = 1.8f).combinedClickable(onClick = { showChooseQueue = true }, onLongClick = {
                             if (curQueue.id == actQueue.id) {
                                 if (episodes.size > 5) {
                                     val index = episodes.indexOfFirst { it.id == curMedia0?.id }
@@ -752,17 +752,20 @@ fun QueuesScreen(id: Long = -1L) {
                                 }
                             }
 //                            Logd(TAG) { "Scaffold scrollToOnStart: $scrollToOnStart $curQueuePosition" }
-                            EpisodeLazyColumn(episodes, curQueue = curQueue, swipeActions = swipeActions, lazyListState = lazyListState, scrollToOnStart = scrollToOnStart, refreshCB = {
-                                confirm(title = context.getString(R.string.refresh_associates) + "?", message = "", cancelRes = R.string.cancel_label, confirmRes = R.string.enqueue, onConfirm = {
-                                    appIOScope.launch {
-                                        val feeds = curQueue.normalFeeds
-                                        AutoEnqueueAlgorithm().run(feeds, true)
-                                        if (curQueue.launchAutoEQDlWhenEmpty && appPrefsFlow!!.value.enableAutoDl) AutoDownloadAlgorithm().run(feeds, false, noRefreshing = true)
-                                    }
-                                }, neutralRes = R.string.refresh_label, onNeutral = { runOnceOrAsk(feeds = curQueue.normalFeeds) })
-                            }, actionButtonCB = { _, type ->
-                                if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM) && actQueue.id != curQueue.id) queuesLive.find { it.id == curQueue.id }?.let { actQueueFlow.value = it }
-                            })
+                            EpisodeLazyColumn(episodes, curQueue = curQueue, swipeActions = swipeActions, lazyListState = lazyListState, scrollToOnStart = scrollToOnStart,
+                                refreshCB = {
+                                    confirm(title = context.getString(R.string.refresh_associates) + "?", message = "", cancelRes = R.string.cancel_label, confirmRes = R.string.enqueue,
+                                        onConfirm = {
+                                            appIOScope.launch {
+                                                val feeds = curQueue.normalFeeds
+                                                AutoEnqueueAlgorithm().run(feeds, true)
+                                                if (curQueue.launchAutoEQDlWhenEmpty && appPrefsFlow!!.value.enableAutoDl) AutoDownloadAlgorithm().run(feeds, false, noRefreshing = true)
+                                            }
+                                        },
+                                        neutralRes = R.string.refresh_label, onNeutral = { runOnceOrAsk(feeds = curQueue.normalFeeds) })
+                                },
+                                actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM) && actQueue.id != curQueue.id) queuesLive.find { it.id == curQueue.id }?.let { actQueueFlow.value = it } }
+                            )
                         }
                     }
                 }

@@ -3,17 +3,28 @@ package ac.mdiq.podcini.ui.compose
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.storage.database.appPrefsFlow
-
 import ac.mdiq.podcini.storage.database.upsert
+import ac.mdiq.podcini.storage.model.AppPrefs
+import ac.mdiq.podcini.utils.Logd
 import android.app.Activity
 import android.content.res.Configuration
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -34,6 +45,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
@@ -48,6 +60,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+//import androidx.compose.ui.tooling.preview.Preview
+//import androidx.compose.ui.tooling.preview.Wallpapers
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
@@ -89,33 +103,36 @@ val Shapes = Shapes(
 
 private val LightColors = lightColorScheme().copy(
     tertiary = Color(0xFF4E3511),
-    tertiaryContainer = Color(0xFFB6EEEE),
+    surfaceContainerLow = Color(0xFFB6EEEE),
     surface = Color(0xFFFDFCF0),
     onSurface = Color(0xFF2D2E30)
 )
 private val DarkColors = darkColorScheme().copy(
     tertiary = Color(0xFFE9A43E),
-    tertiaryContainer = Color(0xFF0D343E),
-    onSurface = Color(0xFFE0D7C1),
+    surfaceContainerLow = Color(0xFF0D343E),
+    surface = Color(0xFF1C1B1A),
+    onSurface = Color(0xFFE8E3DD),
 )
 
-enum class AppThemes {
+enum class AppTheme {
     LIGHT, DARK, BLACK, SYSTEM
 }
 
-var appTheme: AppThemes
-    get() = when (appPrefsFlow!!.value.theme) {
-        "0" -> AppThemes.LIGHT
-        "1" -> AppThemes.DARK
-        else -> AppThemes.SYSTEM
+var appTheme: AppTheme
+    get() = when (appPrefsFlow?.value?.theme) {
+        "0" -> AppTheme.LIGHT
+        "1" -> AppTheme.DARK
+        "2" -> AppTheme.BLACK
+        else -> AppTheme.SYSTEM
     }
     set(theme) {
         val t = when (theme) {
-            AppThemes.LIGHT -> "0"
-            AppThemes.DARK -> "1"
+            AppTheme.LIGHT -> "0"
+            AppTheme.DARK -> "1"
+            AppTheme.BLACK -> "2"
             else -> "system"
         }
-        appIOScope.launch { upsert(appPrefsFlow!!.value) { it.theme = t } }
+        if (appPrefsFlow != null) appIOScope.launch { upsert(appPrefsFlow!!.value) { it.theme = t } }
     }
 
 class FieldBoundsTracker {
@@ -158,16 +175,14 @@ fun FocusClearingLayout(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun PodciniTheme(forceTheme: AppThemes? = null, content: @Composable () -> Unit) {
-    val appPrefs by appPrefsFlow!!.collectAsStateWithLifecycle()
-
-    val appThemes: AppThemes = forceTheme ?: appTheme
-    val isDark = when (appThemes) {
-        AppThemes.LIGHT -> false
-        AppThemes.DARK, AppThemes.BLACK -> true
-        AppThemes.SYSTEM -> isSystemInDarkTheme()
+fun PodciniTheme(forceTheme: AppTheme? = null, useDynamic: Boolean = false, content: @Composable () -> Unit) {
+    val appPrefs by appPrefsFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(AppPrefs()) }
+    val appTheme_ = forceTheme ?: appTheme
+    val isDark = when (appTheme_) {
+        AppTheme.LIGHT -> false
+        AppTheme.DARK, AppTheme.BLACK -> true
+        AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -177,13 +192,13 @@ fun PodciniTheme(forceTheme: AppThemes? = null, content: @Composable () -> Unit)
             insetsController.isAppearanceLightNavigationBars = !isDark
         }
     }
-
+    Logd(TAG) { "PodciniTheme appTheme_: ${appTheme_.name} themeBlack: ${appPrefs.themeBlack}"}
     val colorScheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && appPrefs.useDynamicThemes -> {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (useDynamic || appPrefs.useDynamicThemes) -> {
             val context = LocalContext.current
             if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        isDark && (appThemes == AppThemes.BLACK || appPrefs.themeBlack) -> DarkColors.copy(surface = Color(0xFF000000))
+        isDark && (appTheme_ == AppTheme.BLACK || appPrefs.themeBlack) -> DarkColors.copy(surface = Color(0xFF000000))
         isDark -> DarkColors
         else -> LightColors
     }
@@ -191,11 +206,11 @@ fun PodciniTheme(forceTheme: AppThemes? = null, content: @Composable () -> Unit)
 }
 
 fun isLightTheme(): Boolean {
-    val curTheme: AppThemes = appTheme
+    val curTheme: AppTheme = appTheme
     return when (curTheme) {
-        AppThemes.LIGHT -> true
-        AppThemes.DARK, AppThemes.BLACK -> false
-        AppThemes.SYSTEM -> {
+        AppTheme.LIGHT -> true
+        AppTheme.DARK, AppTheme.BLACK -> false
+        AppTheme.SYSTEM -> {
             val uiMode = getAppContext().resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
             uiMode != Configuration.UI_MODE_NIGHT_YES
         }
@@ -257,3 +272,51 @@ fun contrastColorOf(color: Color): Color {
     val luminance = (0.299 * color.red + 0.587 * color.green + 0.114 * color.blue)
     return if (luminance > 0.5) Color.Black else Color.White
 }
+
+@Composable
+fun ColorSchemePreview(scheme: ColorScheme = MaterialTheme.colorScheme) {
+    val swatches = listOf(
+        "primary" to scheme.primary,
+        "onPrimary" to scheme.onPrimary,
+        "primaryContainer" to scheme.primaryContainer,
+        "onPrimaryContainer" to scheme.onPrimaryContainer,
+        "secondary" to scheme.secondary,
+        "onSecondary" to scheme.onSecondary,
+        "secondaryContainer" to scheme.secondaryContainer,
+        "onSecondaryContainer" to scheme.onSecondaryContainer,
+        "tertiary" to scheme.tertiary,
+        "onTertiary" to scheme.onTertiary,
+        "tertiaryContainer" to scheme.tertiaryContainer,
+        "onTertiaryContainer" to scheme.onTertiaryContainer,
+        "surface" to scheme.surface,
+        "surfaceContainerLow" to scheme.surfaceContainerLow,
+        "surfaceContainer" to scheme.surfaceContainer,
+        "surfaceContainerHigh" to scheme.surfaceContainerHigh,
+        "surfaceContainerHighest" to scheme.surfaceContainerHighest,
+        "onSurface" to scheme.onSurface,
+        "onSurfaceVariant" to scheme.onSurfaceVariant,
+        "outline" to scheme.outline,
+        "outlineVariant" to scheme.outlineVariant,
+        "inverseSurface" to scheme.inverseSurface,
+        "inverseOnSurface" to scheme.inverseOnSurface,
+        "inversePrimary" to scheme.inversePrimary,
+    )
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(swatches) { (name, color) ->
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().background(color, RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).padding(12.dp)) {
+                val textColor = if (color.luminance() > 0.5f) Color.Black else Color.White
+                Text(name, color = textColor)
+                Text("#${color.toArgb().toUInt().toString(16).uppercase().padStart(8, '0')}", color = textColor)
+            }
+        }
+    }
+}
+
+//@Preview(name = "Red Dominated", wallpaper = Wallpapers.RED_DOMINATED_EXAMPLE, showBackground = true)
+//@Preview(name = "Blue Dominated", wallpaper = Wallpapers.BLUE_DOMINATED_EXAMPLE, showBackground = true)
+//@Preview(name = "Green Dominated", wallpaper = Wallpapers.GREEN_DOMINATED_EXAMPLE, showBackground = true)
+//@Preview(name = "Yellow Dominated", wallpaper = Wallpapers.YELLOW_DOMINATED_EXAMPLE, showBackground = true)
+//@Composable
+//fun ThemePalettePreview() {
+//    PodciniTheme(forceTheme = AppTheme.DARK, useDynamic = true) { ColorSchemePreview() }
+//}

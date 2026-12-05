@@ -366,8 +366,8 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                 fun Comment() {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: MaterialTheme.colorScheme.tertiary, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
+                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
                                         val comment = remember(episode.comment) { stripDateTimeLines(episode.comment).replace("\n", "  ") }
                                         Spacer(Modifier.width(10.dp))
                                         Text(comment, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -377,8 +377,8 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                 fun Tags() {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: MaterialTheme.colorScheme.tertiary, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
+                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
                                         val tags = remember(episode.tags.size) { episode.tags.joinToString(",") }
                                         Spacer(Modifier.width(10.dp))
                                         Text(tags, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -388,8 +388,8 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                 fun Todos() {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: MaterialTheme.colorScheme.tertiary, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
+                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
                                         val todos = remember(episode.todos.size) { episode.todos.filter { !it.completed }.joinToString(" | ") { it.title + if (it.dueTime > 0) ("D:" + formatDateTimeFlex(it.dueTime)) else "" } }
                                         Spacer(Modifier.width(10.dp))
                                         Text(todos, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -400,17 +400,17 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (episode.mediaType == MediaType.VIDEO) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "isVideo", modifier = Modifier.size(16.dp))
                                         val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: MaterialTheme.colorScheme.tertiary, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.comment.isNotBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_comment_24), tint = textColor, contentDescription = "comment", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.todos.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_task_alt_24), tint = textColor, contentDescription = "todos", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.related.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_brand_family_24), tint = textColor, contentDescription = "related", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.tags.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_tag), tint = textColor, contentDescription = "tags", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.marks.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_bookmark_flag_24), tint = textColor, contentDescription = "marks", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.clips.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fiber_manual_record_24), tint = textColor, contentDescription = "recorded", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.chapters.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_list_alt_24), tint = textColor, contentDescription = "chapters", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.transcriptMetas.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_closed_caption_24), tint = textColor, contentDescription = "transcripts", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                        if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), tint = textColor, contentDescription = "captions", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                        Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
+                                        if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
+                                        if (episode.comment.isNotBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_comment_24), tint = buttonColor, contentDescription = "comment", modifier = Modifier.size(16.dp))
+                                        if (episode.todos.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_task_alt_24), tint = buttonColor, contentDescription = "todos", modifier = Modifier.size(16.dp))
+                                        if (episode.related.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_brand_family_24), tint = buttonColor, contentDescription = "related", modifier = Modifier.size(16.dp))
+                                        if (episode.tags.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_tag), tint = buttonColor, contentDescription = "tags", modifier = Modifier.size(16.dp))
+                                        if (episode.marks.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_bookmark_flag_24), tint = buttonColor, contentDescription = "marks", modifier = Modifier.size(16.dp))
+                                        if (episode.clips.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fiber_manual_record_24), tint = buttonColor, contentDescription = "recorded", modifier = Modifier.size(16.dp))
+                                        if (episode.chapters.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_list_alt_24), tint = buttonColor, contentDescription = "chapters", modifier = Modifier.size(16.dp))
+                                        if (episode.transcriptMetas.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_closed_caption_24), tint = buttonColor, contentDescription = "transcripts", modifier = Modifier.size(16.dp))
+                                        if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), tint = buttonColor, contentDescription = "captions", modifier = Modifier.size(16.dp))
                                         val dateSizeText = remember(episode.id, episode.duration, episode.size) {
                                             " · " + formatDateTimeFlex(episode.pubDate) + " · " + durationStringFull(episode.duration) +
                                                     (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") +
@@ -432,8 +432,8 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     LayoutMode.WideImage.code -> {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                            Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: MaterialTheme.colorScheme.tertiary, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                            if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = MaterialTheme.colorScheme.tertiary, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                            Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
+                                            if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
                                             if (episode.mediaType == MediaType.VIDEO) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "isVideo", modifier = Modifier.size(16.dp))
                                             val dateSizeText = remember(episode.id, episode.duration, episode.size) { " · " + durationStringFull(episode.duration) + (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") }
                                             Text(dateSizeText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -495,7 +495,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                 }) {
                                     AsyncImage(model = ImageRequest.Builder(context).data(episode.imageLocation(forceFeedImage)).memoryCachePolicy(CachePolicy.ENABLED).build(), imageLoader = imageLoader, placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), contentDescription = "imgvCover", modifier = Modifier.fillMaxSize())
                                     if (episode.feed != null && episode.feed!!.useFeedImage() && episode.feed!!.rating != Rating.UNRATED.code)
-                                        Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.feed!!.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.width(imageWidth/4).height(imageHeight/4).align(Alignment.BottomStart).background(MaterialTheme.colorScheme.tertiaryContainer) )
+                                        Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.feed!!.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.width(imageWidth/4).height(imageHeight/4).align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surfaceContainerLow) )
                                 }
                             }
                             Box(Modifier.weight(1f).wrapContentHeight()) {
@@ -589,7 +589,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                     if (areDownloadable && areDeletable && areInAnyQueue && haveCaptions && canAddToAssQueue && canAddToActQueue) break
                 }
             }
-            Row(modifier = Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.tertiaryContainer), horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.surfaceContainerLow), horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_upward_24), tint = buttonColor, contentDescription = null, modifier = Modifier.padding(start = 10.dp).width(35.dp).height(35.dp)
                     .clickable {
                         selected.clear()
@@ -625,7 +625,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                 @Composable
                 fun EpisodeSpeedDial(modifier: Modifier = Modifier) {
                     var isExpanded by remember { mutableStateOf(false) }
-                    val bgColor = MaterialTheme.colorScheme.tertiaryContainer
+                    val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
                     val fgColor = remember { complementaryColorOf(bgColor) }
                     fun onOperation() {
                         isExpanded = false

@@ -1,3 +1,14 @@
+# 12.24.3
+
+* fixed crash again when setting multiple feeds to auto-enqueue/download
+* in Library
+	* filter resets on changes of languages, tags, and queues
+	* if in sub volume, volume name is shown on top bar
+* fixed select country list not shown in TopChart
+* tuned some colors for better appearance in dynamic theme
+	* if dynamic theme is set, full black is disabled
+* revert back to Popup for common toasts
+
 # 12.24.2
 
 * fixed crash when setting multiple feeds to auto-enqueue/download

@@ -45,6 +45,7 @@ import ac.mdiq.podcini.storage.utils.persistedTrees
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
+import ac.mdiq.podcini.ui.compose.CommonToast
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.PutToQueueDialog
 import ac.mdiq.podcini.ui.compose.RemoveFeedDialog
@@ -197,12 +198,10 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.xilinjia.krdb.ext.toRealmSet
-import io.github.xilinjia.krdb.query.RealmResults
 import io.github.xilinjia.krdb.query.Sort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -248,6 +247,10 @@ class LibraryVM : ViewModel() {
     var downloadedQuery by mutableStateOf("")
     var commentedQuery by mutableStateOf("")
 
+    var languagesQS by mutableStateOf(" (langSet.@count > 0) ")
+    var tagsQS by mutableStateOf(" (tags.@count == 0) ")
+    var queuesQS by mutableStateOf("")
+
     data class FeedsFlowkeys(
         val id: Long?,
         val showAllFeeds: Boolean,
@@ -260,9 +263,20 @@ class LibraryVM : ViewModel() {
         FeedsFlowkeys(id = volumeInfo.first, showAllFeeds = volumeInfo.second, feedsFiltered = prefs.feedsFiltered, feedsSorted = prefs.feedsSorted, showArchived = prefs.showArchived) }
         .distinctUntilChanged().flatMapLatest {
             Logd(TAG) { "feedsFlow $it" }
-            feedsRealmFlows()
-        }
-        .distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            val sortPair = Pair(prefsFlow.value.sortProperty.ifBlank { "eigenTitle" }, if (prefsFlow.value.sortDirCode == 0) Sort.ASCENDING else Sort.DESCENDING)
+            if (feedIdsToUse.isEmpty()) {
+                val sb = StringBuilder(FeedFilter(prefsFlow.value.feedsFilter).queryString())
+                if (languagesQS.isNotEmpty()) sb.append(" AND $languagesQS")
+                if (tagsQS.isNotEmpty()) sb.append(" AND $tagsQS")
+                if (queuesQS.isNotEmpty()) sb.append(" AND $queuesQS")
+                if (!prefsFlow.value.showArchived && curVolume?.id == -1L && !showAllFeeds) sb.append(" AND volumeId >= -1 ")
+                val fetchQS = sb.toString()
+                Logd(TAG) { "fetchQS: $fetchQS ${sortPair.first} ${sortPair.second.name}" }
+                val realmFlow = if (showAllFeeds) realm.query(Feed::class).query(fetchQS).sort(sortPair).asFlow()
+                else realm.query(Feed::class).query("volumeId == ${curVolume?.id ?: -1L}").query(fetchQS).sort(sortPair).asFlow()
+                realmFlow.map {r-> r.list }
+            } else realm.query(Feed::class).query("id IN $0", feedIdsToUse).sort(sortPair).asFlow().map  {r-> r.list}
+        }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         Logd(TAG) { "vm init" }
@@ -327,6 +341,69 @@ class LibraryVM : ViewModel() {
                 }
             }
         }
+        viewModelScope.launch(Dispatchers.IO) {
+            queuesFlow.map { it.list.size to it }.distinctUntilChanged { old, new -> old.first == new.first }.collect { (_, results) ->
+                upsert(prefsFlow.value) { it.queueSelIds = results.list.map { q -> q.id }.toRealmSet() }
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            appAttribsFlow?.map { it.langSet }?.distinctUntilChanged()?.collect { langs->
+                upsert(prefsFlow.value) { it.langsSel = langs }
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            appAttribsFlow?.map { it.feedTagSet }?.distinctUntilChanged()?.collect { tags->
+                upsert(prefsFlow.value) { it.tagsSel = tags }
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsFlow.map  { it.langsSel }.distinctUntilChanged().collect { langs ->
+                var qrs  = ""
+                when {
+                    langs.isEmpty() -> qrs = " (langSet.@count > 0) "
+                    langs.size == appAttribsFlow!!.value.langSet.size -> qrs = ""
+                    else -> {
+                        for (l in langs) qrs += if (qrs.isEmpty()) " ( ANY langSet == '$l' " else " OR ANY langSet == '$l' "
+                        if (qrs.isNotEmpty()) qrs += " ) "
+                    }
+                }
+                Logd(TAG) { "languagesQS: $qrs" }
+                languagesQS = qrs
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsFlow.map  { it.tagsSel }.distinctUntilChanged().collect { tags ->
+                var qrs  = ""
+                when {
+                    tags.isEmpty() -> qrs = " (tags.@count == 0) "
+                    tags.size == appAttribsFlow!!.value.feedTagSet.size -> qrs = ""
+                    else -> {
+                        for (t in tags) {
+                            qrs += if (qrs.isEmpty()) " ( ANY tags == '$t' " else " OR ANY tags == '$t' "
+                        }
+                        if (qrs.isNotEmpty()) qrs += " ) "
+                    }
+                }
+                Logd(TAG) { "tagsQS: $qrs" }
+                tagsQS = qrs
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsFlow.map  { it.queueSelIds }.distinctUntilChanged().collect { ids ->
+                val qSelIds_ = ids.toMutableSet()
+                if (qSelIds_.isEmpty()) qSelIds_.add(-2L)
+                else {
+                    if ((queueIds - qSelIds_).isEmpty()) qSelIds_.clear()
+                    else qSelIds_.remove(-2L)
+                }
+                var qrs  = ""
+                for (id in qSelIds_) qrs += if (qrs.isEmpty()) " ( queueId == '$id' " else " OR queueId == '$id' "
+                if (qrs.isNotEmpty()) qrs += " ) "
+                Logd(TAG) { "queuesQS: $qrs" }
+                queuesQS = qrs
+            }
+        }
+
         timeIt("$TAG end of vm init")
     }
 
@@ -336,73 +413,6 @@ class LibraryVM : ViewModel() {
         queueIds = listOf()
         queueNames = listOf()
         feedIdsToUse = listOf()
-    }
-
-    fun feedsRealmFlows(): Flow<RealmResults<Feed>> {
-        Logd(TAG) { "feedsRealmFlows subPrefs.sortProperty: ${prefsFlow.value.sortProperty}" }
-        fun languagesQS() : String {
-            var qrs  = ""
-            when {
-                prefsFlow.value.langsSel.isEmpty() -> qrs = " (langSet.@count > 0) "
-                prefsFlow.value.langsSel.size == appAttribsFlow!!.value.langSet.size -> qrs = ""
-                else -> {
-                    for (l in prefsFlow.value.langsSel) qrs += if (qrs.isEmpty()) " ( ANY langSet == '$l' " else " OR ANY langSet == '$l' "
-                    if (qrs.isNotEmpty()) qrs += " ) "
-                }
-            }
-            Logd(TAG) { "languagesQS: $qrs" }
-            return qrs
-        }
-        fun tagsQS() : String {
-            var qrs  = ""
-            when {
-                //                prefsFlow.value.tagsSel.isEmpty() -> qrs = " (tags.@count == 0 OR (tags.@count != 0 AND ALL tags == $TAG_ROOT )) "
-                prefsFlow.value.tagsSel.isEmpty() -> qrs = " (tags.@count == 0) "
-                prefsFlow.value.tagsSel.size == appAttribsFlow!!.value.feedTagSet.size -> qrs = ""
-                else -> {
-                    for (t in prefsFlow.value.tagsSel) {
-                        qrs += if (qrs.isEmpty()) " ( ANY tags == '$t' " else " OR ANY tags == '$t' "
-                    }
-                    if (qrs.isNotEmpty()) qrs += " ) "
-                }
-            }
-            Logd(TAG) { "tagsQS: $qrs" }
-            return qrs
-        }
-        fun queuesQS() : String {
-            val qSelIds_ = prefsFlow.value.queueSelIds.toMutableSet()
-            if (qSelIds_.isEmpty()) qSelIds_.add(-2L)
-            else {
-                if ((queueIds - qSelIds_).isEmpty()) qSelIds_.clear()
-                else qSelIds_.remove(-2L)
-            }
-            var qrs  = ""
-            for (id in qSelIds_) qrs += if (qrs.isEmpty()) " ( queueId == '$id' " else " OR queueId == '$id' "
-            if (qrs.isNotEmpty()) qrs += " ) "
-            Logd(TAG) { "queuesQS: $qrs" }
-            return qrs
-        }
-
-        val sortPair = Pair(prefsFlow.value.sortProperty.ifBlank { "eigenTitle" }, if (prefsFlow.value.sortDirCode == 0) Sort.ASCENDING else Sort.DESCENDING)
-
-        if (feedIdsToUse.isEmpty()) {
-            val sb = StringBuilder(FeedFilter(prefsFlow.value.feedsFilter).queryString())
-            val langsStr = languagesQS()
-            if (langsStr.isNotEmpty()) sb.append(" AND $langsStr")
-            val tagsStr = tagsQS()
-            if (tagsStr.isNotEmpty()) sb.append(" AND $tagsStr")
-            val queuesStr = queuesQS()
-            if (queuesStr.isNotEmpty()) sb.append(" AND $queuesStr")
-            if (!prefsFlow.value.showArchived && curVolume?.id == -1L && !showAllFeeds) sb.append(" AND volumeId >= -1 ")
-
-            val fetchQS = sb.toString()
-            Logd(TAG) { "fetchQS: $fetchQS ${sortPair.first} ${sortPair.second.name}" }
-
-            val realmFlow = if (showAllFeeds) realm.query(Feed::class).query(fetchQS).sort(sortPair).asFlow()
-            else realm.query(Feed::class).query("volumeId == ${curVolume?.id ?: -1L}").query(fetchQS).sort(sortPair).asFlow()
-
-            return realmFlow.map { it.list }
-        } else return realm.query(Feed::class).query("id IN $0", feedIdsToUse).sort(sortPair).asFlow().map  { it.list}
     }
 
     fun persistPropertySort(feeds: List<Feed>, subIndex: FeedPropertySortIndex? = null) {
@@ -807,15 +817,14 @@ fun LibraryScreen() {
     fun TopBar() {
         var expanded by remember { mutableStateOf(false) }
         val isFiltered = remember(subPrefs.feedsFilter, subPrefs.tagsSel.size, subPrefs.langsSel.size, subPrefs.queueSelIds.size) { subPrefs.feedsFilter.isNotEmpty() || subPrefs.tagsSel.size != appAttribs.feedTagSet.size || subPrefs.langsSel.size != appAttribs.langSet.size || subPrefs.queueSelIds.size != vm.queueIds.size }
-        Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val feedCount by feedCountFlow.collectAsStateWithLifecycle()
             Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_subscriptions), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
-            if (feedOperationText.isNotEmpty()) Text(feedOperationText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            if (feedOperationText.isNotEmpty()) Text(feedOperationText, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             else {
-                val feedCountState = remember(feedList.size, feedCount) { "${feedList.size}/$feedCount" }
-                Text(feedCountState, maxLines=1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.scale(scaleX = 1f, scaleY = 1.8f))
+                val feedCountState = remember(feedList.size, feedCount) { "${feedList.size}/$feedCount ${vm.curVolume?.name?:""}" }
+                Text(feedCountState, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = textColor, modifier = Modifier.weight(1f).scale(scaleX = 1f, scaleY = 1.8f))
             }
-            Spacer(Modifier.weight(1f))
             if (!vm.isViewGarden) IconButton(onClick = { navTo(Search) }) { Icon(imageVector = Icons.Filled.Search, contentDescription = "search") }
             if (!vm.isViewGarden) IconButton(onClick = { showFilterDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_filter), tint = if (isFiltered) buttonAltColor else MaterialTheme.colorScheme.onSurface, contentDescription = "filter") }
             IconButton(onClick = { showSortDialog = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "sort") }
@@ -1595,6 +1604,7 @@ fun LibraryScreen() {
                             Spinner(ContentType.entries.map { it.name }, ContentType.Feed.name) { index -> contentType = ContentType.entries.toTypedArray()[index] }
                         } else Text("Receiving: ${contentType.name}")
                     }
+                    CommonToast(onDismiss = { })
                 },
                 confirmButton = {
                     TextButton(enabled = receiveJob == null && !ip.isNullOrBlank(), onClick = {
@@ -1735,10 +1745,7 @@ fun LibraryScreen() {
                         Icon(imageVector = Icons.Filled.Edit, "edit volume")
                         Text(stringResource(id = R.string.edit_volume)) }
                     if (volumeToOperate != null && volumeToOperate!!.id >= 0L) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
-                        confirm(title = context.getString(R.string.remove_volume) + "?",
-                            message = context.getString(R.string.remove_volume_msg) + "\n" + volumeToOperate?.name,
-                            confirmRes = R.string.confirm_label,
-                            cancelRes = R.string.cancel_label,
+                        confirm(title = context.getString(R.string.remove_volume) + "?", message = context.getString(R.string.remove_volume_msg) + "\n" + volumeToOperate?.name, confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                             onConfirm = {
                                 Logd(TAG) { "removing volume: ${volumeToOperate?.name}" }
                                 appIOScope.launch {
@@ -1752,10 +1759,7 @@ fun LibraryScreen() {
                         Icon(imageVector = Icons.Filled.Delete, "remove volume")
                         Text(stringResource(id = R.string.remove_volume)) }
                     if (volumeToOperate?.isLocal == true) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
-                        confirm(title = context.getString(R.string.reconnect_local_folder) + "?",
-                            message = volumeToOperate?.name + "\n" + context.getString(R.string.reconnect_local_folder_warning),
-                            confirmRes = R.string.confirm_label,
-                            cancelRes = R.string.cancel_label,
+                        confirm(title = context.getString(R.string.reconnect_local_folder) + "?", message = volumeToOperate?.name + "\n" + context.getString(R.string.reconnect_local_folder_warning), confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                             onConfirm = { try { connectLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, "No activity found. Should never happen...") } })
                     }) {
                         Icon(imageVector = ImageVector.vectorResource(id = R.drawable.rounded_books_movies_and_music_24), "reconnect folder", modifier = Modifier.size(24.dp))
@@ -1798,11 +1802,7 @@ fun LibraryScreen() {
                     val none = "None"
                     var selected by remember { mutableStateOf(none) }
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = none == selected,
-                            onCheckedChange = {
-                                selected = none
-                                parent = null
-                            })
+                        Checkbox(checked = none == selected, onCheckedChange = { selected = none; parent = null })
                         Text(none)
                         Spacer(Modifier.width(50.dp))
                         if (volumes.size > 1) {
@@ -1844,10 +1844,7 @@ fun LibraryScreen() {
 
         PullToRefreshBox(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface), isRefreshing = refreshing, indicator = {}, onRefresh = {
             refreshing = true
-            confirm(title = context.getString(R.string.feed_refresh_title) + "?",
-                message = "",
-                confirmRes = R.string.confirm_label,
-                cancelRes = R.string.cancel_label,
+            confirm(title = context.getString(R.string.feed_refresh_title) + "?", message = "", confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                 onConfirm = {
                     if (vm.curVolume == null) checkAndScheduleUpdateTaskOnce(replace = true, force = true)
                     else runOnce(vm.curVolume!!.allFeeds, doItWanyway = vm.curVolume!!.isNormal)
@@ -1901,11 +1898,9 @@ fun LibraryScreen() {
                             Box(Modifier.fillMaxSize()) {
                                 AsyncImage(model = ImageRequest.Builder(context).data(feed.images.firstOrNull()?.href).memoryCachePolicy(CachePolicy.ENABLED).build(), placeholder = painterResource(R.drawable.ic_launcher_foreground), error = painterResource(R.drawable.ic_launcher_foreground), imageLoader = imageLoader, contentDescription = "coverImage", colorFilter = if (!feed.inNormalVolume) ColorFilter.tint(color = Color.Gray.copy(alpha = 0.5f), blendMode = BlendMode.SrcAtop) else null, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
                                 val measureString = remember(feed.episodesCount) { formatWithGrouping(feed.episodesCount.toLong()) }
-                                if (measureString.isNotBlank()) Text(measureString, color = buttonAltColor, modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer.copy(0.8f)).align(Alignment.TopEnd))
-                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating",
-                                    modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer.copy(0.8f)).align(Alignment.BottomStart))
-                                if (feed.lastUpdateFailed) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error",
-                                    modifier = Modifier.background(Color.Gray).align(Alignment.BottomEnd))
+                                if (measureString.isNotBlank()) Text(measureString, color = buttonAltColor, modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)).align(Alignment.TopEnd))
+                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)).align(Alignment.BottomStart))
+                                if (feed.lastUpdateFailed) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_error), tint = Color.Red, contentDescription = "error", modifier = Modifier.background(Color.Gray).align(Alignment.BottomEnd))
                             }
                             Text(feed.title ?: "No title", color = textColor, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -1962,7 +1957,7 @@ fun LibraryScreen() {
                                             else navTo(FeedDetails(feedId = feed.id, modeName = FeedScreenMode.Info.name))
                                         }
                                     })
-                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size((imageSize/4).dp).align(Alignment.BottomStart).background(MaterialTheme.colorScheme.tertiaryContainer.copy(0.8f)))
+                                if (feed.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(feed.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size((imageSize/4).dp).align(Alignment.BottomStart).background(MaterialTheme.colorScheme.surfaceContainerLow.copy(0.8f)))
                             }
                             Box(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp).combinedClickable(onClick = {
                                 if (!feed.isBuilding) {
@@ -1987,9 +1982,9 @@ fun LibraryScreen() {
                                 Text(feed.title ?: "No title", color = textColor, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.align(Alignment.TopStart))
                                 Row(modifier = Modifier.align(Alignment.BottomStart)) {
                                     if (feed.hasVideoMedia) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "hasVideo", modifier = Modifier.size(16.dp))
-                                    if (feed.comment.isNotBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_comment_24), tint = textColor, contentDescription = "comment", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                    if (feed.tags.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_tag), tint = textColor, contentDescription = "tags", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
-                                    if (feed.autoDownload || feed.autoEnqueue) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_automation_24), tint = textColor, contentDescription = "tags", modifier = Modifier.background(MaterialTheme.colorScheme.tertiaryContainer).size(16.dp))
+                                    if (feed.comment.isNotBlank()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_comment_24), tint = textColor, contentDescription = "comment", modifier = Modifier.size(16.dp))
+                                    if (feed.tags.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_tag), tint = textColor, contentDescription = "tags", modifier = Modifier.size(16.dp))
+                                    if (feed.autoDownload || feed.autoEnqueue) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_automation_24), tint = textColor, contentDescription = "tags", modifier = Modifier.size(16.dp))
                                     if (feed.scoreCount > 0) {
                                         Spacer(Modifier.width(5.dp))
                                         val scoreText = remember(feed.score, feed.scoreCount) { (feed.score).toString() + "(" + feed.scoreCount + ")" }
@@ -2009,7 +2004,7 @@ fun LibraryScreen() {
                 }
             }
             if (selectMode) {
-                Row(modifier = Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.tertiaryContainer), horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.align(Alignment.TopEnd).background(MaterialTheme.colorScheme.surfaceContainerLow), horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_arrow_upward_24), tint = buttonColor, contentDescription = null, modifier = Modifier.padding(start = 10.dp).width(35.dp).height(35.dp).clickable {
                         feedsSelected.clear()
                         for (i in 0..longPressIndex) feedsSelected.add(feedList[i])
@@ -2038,7 +2033,7 @@ fun LibraryScreen() {
                     })
                     @Composable
                     fun FeedsSpeedDial(selected: List<Feed>, modifier: Modifier = Modifier) {
-                        val bgColor = MaterialTheme.colorScheme.tertiaryContainer
+                        val bgColor = MaterialTheme.colorScheme.surfaceContainerLow
                         val fgColor = remember { complementaryColorOf(bgColor) }
                         if (isFeedsOptionsExpanded) CommonPopupCard(onDismiss = { isFeedsOptionsExpanded = false }) {
                             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { feedsOptionsMap.entries.forEachIndexed { _, entry -> entry.value() } }

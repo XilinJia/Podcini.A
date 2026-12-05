@@ -5,7 +5,7 @@ import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.receiver.PodciniWidget
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.model.toWidget
-import ac.mdiq.podcini.ui.compose.AppThemes
+import ac.mdiq.podcini.ui.compose.AppTheme
 import ac.mdiq.podcini.ui.compose.PodciniTheme
 import ac.mdiq.podcini.ui.compose.filterChipBorder
 import android.os.Bundle
@@ -50,7 +50,7 @@ class QueuePickerActivity : ComponentActivity() {
 
         val spinnerTexts = queuesLive.map { "${if (it.id == actQueueFlow.value.id) "> " else ""}${it.name} : ${it.size()}" }
         setContent {
-            PodciniTheme(AppThemes.BLACK) {
+            PodciniTheme(AppTheme.BLACK) {
                 Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth().padding(5.dp)) {
                     Column(modifier = Modifier.padding(5.dp)) {
                         Text(text = "Select queue", style = MaterialTheme.typography.headlineSmall)

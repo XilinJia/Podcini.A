@@ -6,7 +6,7 @@ import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 
 import ac.mdiq.podcini.storage.database.upsert
-import ac.mdiq.podcini.ui.compose.AppThemes
+import ac.mdiq.podcini.ui.compose.AppTheme
 import ac.mdiq.podcini.ui.compose.CustomTextStyles
 import ac.mdiq.podcini.ui.compose.TitleSummaryActionColumn
 import ac.mdiq.podcini.ui.compose.TitleSummarySwitchRow
@@ -57,43 +57,24 @@ fun UserInterfaceScreen() {
 
     Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp).verticalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surface)) {
         Text(stringResource(R.string.appearance), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        var themeIndex by remember { mutableIntStateOf(
-            when(appTheme) {
-                AppThemes.SYSTEM -> 0
-                AppThemes.LIGHT -> 1
-                AppThemes.DARK -> 2
-                else -> 0
-            }) }
+        var theme by remember { mutableStateOf(appTheme) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
-            RadioButton(selected = themeIndex == 0, onClick = {
-                themeIndex = 0
-                appTheme = AppThemes.SYSTEM
-            })
+            RadioButton(selected = theme == AppTheme.SYSTEM, onClick = { theme = AppTheme.SYSTEM; appTheme = AppTheme.SYSTEM })
             Text(stringResource(R.string.pref_theme_title_automatic), color = textColor, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            RadioButton(selected = themeIndex == 1, onClick = {
-                themeIndex = 1
-                appTheme = AppThemes.LIGHT
-            })
+            RadioButton(selected = theme == AppTheme.LIGHT, onClick = { theme = AppTheme.LIGHT; appTheme = AppTheme.LIGHT })
             Text(stringResource(R.string.pref_theme_title_light), color = textColor, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
-            RadioButton(selected = themeIndex == 2, onClick = {
-                themeIndex = 2
-                appTheme = AppThemes.DARK
-            })
+            RadioButton(selected = theme == AppTheme.DARK , onClick = { theme = AppTheme.DARK; appTheme = AppTheme.DARK })
             Text(stringResource(R.string.pref_theme_title_dark), color = textColor, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
         }
-        TitleSummarySwitchRow(R.string.pref_dynamic_theme_title, R.string.pref_dynamic_theme_message, appPrefs.useDynamicThemes) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.useDynamicThemes = it } } }
-        if (themeIndex != 1) TitleSummarySwitchRow(R.string.pref_black_theme_title, R.string.pref_black_theme_message, appPrefs.themeBlack) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.themeBlack = it } } }
-        TitleSummarySwitchRow(R.string.pref_episode_cover_title, R.string.pref_episode_cover_summary, appPrefs.useEpisodeCover) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.useEpisodeCover = it } } }
+        TitleSummarySwitchRow(R.string.pref_dynamic_theme_title, R.string.pref_dynamic_theme_message, appPrefs.useDynamicThemes) { appIOScope.launch { upsert(appPrefs) { p-> p.useDynamicThemes = it } } }
+        if (theme != AppTheme.LIGHT && !appPrefs.useDynamicThemes) TitleSummarySwitchRow(R.string.pref_black_theme_title, R.string.pref_black_theme_message, appPrefs.themeBlack) { appIOScope.launch { upsert(appPrefs) { p-> p.themeBlack = it } } }
+        TitleSummarySwitchRow(R.string.pref_episode_cover_title, R.string.pref_episode_cover_summary, appPrefs.useEpisodeCover) { appIOScope.launch { upsert(appPrefs) { p-> p.useEpisodeCover = it } } }
         Text(stringResource(R.string.external_elements), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
-        TitleSummarySwitchRow(R.string.pref_show_notification_skip_title, R.string.pref_show_notification_skip_sum, appPrefs.showSkip) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.showSkip = it } } }
+        TitleSummarySwitchRow(R.string.pref_show_notification_skip_title, R.string.pref_show_notification_skip_sum, appPrefs.showSkip) { appIOScope.launch { upsert(appPrefs) { p-> p.showSkip = it } } }
         Text(stringResource(R.string.behavior), color = textColor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
         var showDefaultPageOptions by remember { mutableStateOf(false) }
         TitleSummaryActionColumn(R.string.pref_default_page, R.string.pref_default_page_sum) { showDefaultPageOptions = true }
@@ -128,8 +109,7 @@ fun UserInterfaceScreen() {
                 dismissButton = { TextButton(onClick = { showDefaultPageOptions = false }) { Text(stringResource(R.string.cancel_label)) } }
             )
         }
-        TitleSummarySwitchRow(R.string.pref_back_button_opens_drawer, R.string.pref_back_button_opens_drawer_summary, appPrefs.backButtonOpensDrawer) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.backButtonOpensDrawer = it } } }
+        TitleSummarySwitchRow(R.string.pref_back_button_opens_drawer, R.string.pref_back_button_opens_drawer_summary, appPrefs.backButtonOpensDrawer) { appIOScope.launch { upsert(appPrefs) { p-> p.backButtonOpensDrawer = it } } }
 
         Text(stringResource(R.string.pref_show_log_level), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold,  modifier = Modifier.padding(start = 16.dp, top = 10.dp))
         SingleChoiceSegmentedButtonRow {
@@ -144,8 +124,7 @@ fun UserInterfaceScreen() {
             }
         }
         Text(stringResource(R.string.pref_show_log_level_sum), color = textColor, style = MaterialTheme.typography.labelSmall,  modifier = Modifier.fillMaxWidth().padding(start = 16.dp))
-
-        TitleSummarySwitchRow(R.string.pref_dont_ask_restricted, R.string.pref_dont_ask_restricted_sum, appPrefs.dont_ask_again_unrestricted_background) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.dont_ask_again_unrestricted_background = it } } }
+        // TODO: this is not used now
+        TitleSummarySwitchRow(R.string.pref_dont_ask_restricted, R.string.pref_dont_ask_restricted_sum, appPrefs.dont_ask_again_unrestricted_background) { appIOScope.launch { upsert(appPrefs) { p-> p.dont_ask_again_unrestricted_background = it } } }
     }
 }

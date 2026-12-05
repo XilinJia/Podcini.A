@@ -534,7 +534,7 @@ fun FacetsScreen(modeName: String = "") {
     @Composable
     fun TopBar() {
         var expanded by remember { mutableStateOf(false) }
-        Row(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_view_in_ar_24), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
             Text(facetsMode.name, maxLines=1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = buttonColor, modifier = Modifier.scale(scaleX = 1f, scaleY = 1.8f).clickable { showChooseMode = true })
             Spacer(Modifier.weight(1f))
@@ -645,7 +645,7 @@ fun FacetsScreen(modeName: String = "") {
                 val curDate = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
                 InforBar(swipeActions) {
                     if (facetsMode in listOf(QuickAccess.New, QuickAccess.History)) {
-                        Icon(imageVector = Icons.Filled.DateRange, tint = MaterialTheme.colorScheme.tertiary, contentDescription = "random", modifier = Modifier.clickable {
+                        Icon(imageVector = Icons.Filled.DateRange, tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {
                             vm.date = if (vm.date == null) curDate else null
                             if (vm.date == null) {
                                 vm.historyStartDate = 0L

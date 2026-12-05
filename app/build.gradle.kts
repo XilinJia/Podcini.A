@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 164
-        versionName = "12.24.2"
+        versionCode = 165
+        versionName = "12.24.3"
 
         ndkVersion = "30.0.16248370"
 
