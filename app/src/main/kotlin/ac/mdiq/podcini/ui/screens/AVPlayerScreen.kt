@@ -486,7 +486,8 @@ fun ControlUI(vm: AVPlayerVM) {
         }
         Spacer(Modifier.weight(0.1f))
         Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
-            onClick = { player?.seekDelta(fastForwardSecs * 1000) }, onLongClick = {
+            onClick = { player?.seekDelta(fastForwardSecs * 1000) },
+            onLongClick = {
                 if (player?.isPlaying == true) {
                     val speedForward = speedforwardSpeed
                     if (speedForward > 0.1f) player.speedForward(speedForward)
@@ -505,6 +506,7 @@ fun ControlUI(vm: AVPlayerVM) {
                     if (speedForward > 0.1f) player.speedForward(speedForward)
                 } },
             onLongClick = {
+                Logd(TAG) {"onLongClick Skip ${player?.isPlaying} ${player?.isPaused}" }
                 if (player?.isPlaying == true || player?.isPaused == true) player.skip()
             })) {
             if (skipforwardSpeed > 0.1f) Text(formatNumberKmp(skipforwardSpeed), color = textColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.TopCenter))

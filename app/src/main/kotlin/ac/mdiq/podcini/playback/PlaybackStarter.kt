@@ -32,11 +32,10 @@ class PlaybackStarter(private val media: Episode) {
 
     private var widgetId: String = ""
 
-    fun shouldStreamThisTime(shouldStreamThisTime: Boolean?): PlaybackStarter {
-        if (shouldStreamThisTime == null) {
-            this.shouldStreamThisTime = media.feed == null || media.feedId == null || (!media.downloaded && media.feed?.isLocal != true)
-                    || !isDownloadable(media) || (prefStreamOverDownload && media.feed?.prefStreamOverDownload == true)
-        } else this.shouldStreamThisTime = shouldStreamThisTime
+    fun shouldStreamThisTime(shouldStreamThisTime_: Boolean?): PlaybackStarter {
+        Logd(TAG) { "shouldStreamThisTime feed: ${media.feed == null} feedId: ${media.feedId == null} downloaded: ${media.downloaded} local: ${media.feed?.isLocal} $prefStreamOverDownload ${media.feed?.prefStreamOverDownload}" }
+        this.shouldStreamThisTime = shouldStreamThisTime_ ?: (media.feed == null || media.feedId == null || (media.feed?.isLocal != true && (!media.downloaded || !isDownloadable(media))) || (prefStreamOverDownload && media.feed?.prefStreamOverDownload == true))
+        Logd(TAG) { "shouldStreamThisTime ${this.shouldStreamThisTime}"}
         return this
     }
 

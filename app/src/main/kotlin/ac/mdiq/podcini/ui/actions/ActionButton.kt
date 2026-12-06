@@ -181,9 +181,8 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
             }
             ButtonTypes.PLAY -> {
                 if (fileNotExist()) return
-                if (activeTheatresCount.value == 1) {
-                    PlaybackStarter(item).start(0)
-                } else askForPlayer { i-> PlaybackStarter(item).start(i) }
+                if (activeTheatresCount.value == 1) PlaybackStarter(item).start(0)
+                else askForPlayer { i-> PlaybackStarter(item).start(i) }
             }
             ButtonTypes.PLAY_ONE -> {
                 if (fileNotExist()) return

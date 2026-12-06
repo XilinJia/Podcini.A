@@ -1,0 +1,2 @@
+* fixed local media not played with PlayerUI
+* on swipe navigation phones, raised PlayerUI a bit from the bottom

@@ -1,3 +1,8 @@
+# 12.24.4
+
+* fixed local media not played with PlayerUI
+* on swipe navigation phones, raised PlayerUI a bit from the bottom
+
 # 12.24.3
 
 * fixed crash again when setting multiple feeds to auto-enqueue/download

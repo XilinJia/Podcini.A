@@ -73,6 +73,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -127,7 +128,7 @@ fun MainScreen() {
     LaunchedEffect(hasMedia) { sheetState.value = if (hasMedia) SheetPos.Partial else SheetPos.Hidden }
 
     val bottomInsets = WindowInsets.ime.union(WindowInsets.navigationBars)
-    val bottomInsetPadding = bottomInsets.asPaddingValues().calculateBottomPadding()
+    val bottomInsetPadding = max(bottomInsets.asPaddingValues().calculateBottomPadding(), 15.dp)
     var savedDrawerValue by rememberSaveable { mutableStateOf(DrawerValue.Closed) }
 
     val drawerState = rememberDrawerState(initialValue = savedDrawerValue)
