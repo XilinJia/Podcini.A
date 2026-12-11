@@ -105,7 +105,7 @@ object PodcastHandler {
                                 handler = SyndHandler(feed, type)
                                 handler.startDocument()
                             }
-                            reader.namespaceContext.forEach { (prefix, uri) -> handler.startPrefixMapping(prefix, uri) }
+                            reader.namespaceContext.forEach { [prefix, uri] -> handler.startPrefixMapping(prefix, uri) }
                             handler.startElement(reader.namespaceURI, reader.localName, reader.localName, KmpAttributes(reader))
                         }
                         EventType.TEXT, EventType.CDSECT -> {
@@ -115,7 +115,7 @@ object PodcastHandler {
                         EventType.END_ELEMENT -> {
                             //                    Logd(TAG) { "EventType.END_ELEMENT ${reader.localName}" }
                             handler?.endElement(reader.namespaceURI, reader.localName, reader.localName)
-                            reader.namespaceContext.forEach { (prefix, _) -> handler?.endPrefixMapping(prefix) }
+                            reader.namespaceContext.forEach { [prefix, _] -> handler?.endPrefixMapping(prefix) }
                         }
                         EventType.END_DOCUMENT -> handler?.endDocument()
                         else -> {

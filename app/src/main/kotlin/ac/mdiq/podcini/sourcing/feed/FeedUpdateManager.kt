@@ -16,6 +16,7 @@ import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.ui.compose.confirm
+import ac.mdiq.podcini.ui.compose.feedOperationText
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logm
@@ -131,6 +132,7 @@ object FeedUpdateManager {
     }
 
     fun runOnce(feeds: List<Feed> = listOf(), fullUpdate: Boolean = false, doItWanyway: Boolean = false, removeUnlisted: Boolean = false) {
+        feedOperationText = getAppContext().getString(R.string.preparing)
         Logd(TAG) { "runOnce feeds: ${feeds.size}" }
         val workRequest: OneTimeWorkRequest.Builder = OneTimeWorkRequest.Builder(FeedUpdateWorker::class.java)
             .setInitialDelay(0L, TimeUnit.MILLISECONDS)
@@ -148,7 +150,7 @@ object FeedUpdateManager {
         WorkManager.getInstance(getAppContext()).enqueueUniqueWork(WORK_ID_FEED_UPDATE_MANUAL, ExistingWorkPolicy.REPLACE, workRequest.build())
     }
 
-    fun runOnceOrAsk(feeds: List<Feed> = listOf(), fullUpdate: Boolean = false,  doItWanyway: Boolean = false, removeUnlisted: Boolean = false) {
+    fun runOrAsk(feeds: List<Feed> = listOf(), fullUpdate: Boolean = false, doItWanyway: Boolean = false, removeUnlisted: Boolean = false) {
         val context = getAppContext()
         Logd(TAG) { "Run auto update immediately in background." }
         when {

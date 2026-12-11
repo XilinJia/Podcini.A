@@ -478,6 +478,7 @@ class CatalogReceiver(port: Int, val onEnd: ()->Unit): Receiver(port) {
     }
 }
 
+// TODO: needs more thought
 fun sendCatalog(host: String, port: Int, onEnd: ()->Unit): Job {
     val feedsDTO = mutableListOf<FeedDTO>()
     for (f in feedsMap.values) {

@@ -8,7 +8,7 @@ import ac.mdiq.podcini.playback.PlaybackService
 import ac.mdiq.podcini.playback.PlaybackService.Companion.mediaBrowser
 import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.playback.theatres
-import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOnceOrAsk
+import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOrAsk
 import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.buildListInfo
@@ -196,14 +196,14 @@ class QueuesVM(id_: Long): ViewModel() {
     }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), actQueueFlow.value)
 
     val queueEntriesFlow: StateFlow<List<QueueEntry>> = snapshotFlow { queuesMode }
-        .combine(curQueueFlow.map { it.id }.distinctUntilChanged()) { mode, queueId -> mode to queueId }.distinctUntilChanged().flatMapLatest { (mode, queueId) ->
+        .combine(curQueueFlow.map { it.id }.distinctUntilChanged()) { mode, queueId -> mode to queueId }.distinctUntilChanged().flatMapLatest { [mode, queueId] ->
             when (mode) {
                 QueuesScreenMode.Queue -> realm.query<QueueEntry>("queueId == $0 SORT(position ASC)", queueId).asFlow().map { it.list }
                 else -> emptyFlow()
             }
         }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
     val binEpisodesFlow: StateFlow<List<Episode>> = snapshotFlow { queuesMode }
-        .combine(curQueueFlow.map { it.idsBinList }.distinctUntilChanged()) { m, b -> m to b }.distinctUntilChanged().flatMapLatest { (mode, bin) ->
+        .combine(curQueueFlow.map { it.idsBinList }.distinctUntilChanged()) { m, b -> m to b }.distinctUntilChanged().flatMapLatest { [mode, bin] ->
         fun initBinFlow(): Flow<List<Episode>> {
             Logd(TAG) { "initBinFlow idsBinList: ${bin.size} ${bin.toSet().size}" }
             return realm.query(Episode::class, "id IN $0", bin).asFlow().map { it.list }.map { episodes ->
@@ -218,7 +218,7 @@ class QueuesVM(id_: Long): ViewModel() {
     }.distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.WhileSubscribed(5_000), initialValue = emptyList())
 
     val episodesSortedFlow: StateFlow<List<Episode>> = snapshotFlow { queuesMode }
-        .combine(curQueueFlow.map { it.id }.distinctUntilChanged()) { mode, queueId -> mode to queueId }.distinctUntilChanged().flatMapLatest { (mode, queueId) ->
+        .combine(curQueueFlow.map { it.id }.distinctUntilChanged()) { mode, queueId -> mode to queueId }.distinctUntilChanged().flatMapLatest { [mode, queueId] ->
             when (mode) {
                 QueuesScreenMode.Queue -> {
                     val orderedEpisodeIdsFlow = realm.query<QueueEntry>("queueId == $0 SORT(position ASC)", queueId).asFlow().map { results -> results.list.map { it.episodeId } }
@@ -762,7 +762,7 @@ fun QueuesScreen(id: Long = -1L) {
                                                 if (curQueue.launchAutoEQDlWhenEmpty && appPrefsFlow!!.value.enableAutoDl) AutoDownloadAlgorithm().run(feeds, false, noRefreshing = true)
                                             }
                                         },
-                                        neutralRes = R.string.refresh_label, onNeutral = { runOnceOrAsk(feeds = curQueue.normalFeeds) })
+                                        neutralRes = R.string.refresh_label, onNeutral = { runOrAsk(feeds = curQueue.normalFeeds) })
                                 },
                                 actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM) && actQueue.id != curQueue.id) queuesLive.find { it.id == curQueue.id }?.let { actQueueFlow.value = it } }
                             )

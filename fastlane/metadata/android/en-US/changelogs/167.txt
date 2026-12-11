@@ -1,0 +1,7 @@
+* when refresh in Library or FeedDetails, show action promptly
+* when using external apps are enabled:
+	* MainActivity checks app locale, and if not in {en, en-US, en-GB}, prompt for setting
+	* when getting media from external apps, default preferred locales are set
+	* amended StreamChanger
+* when sending feed to other device, there is option to remove it locally or add a note for archive
+* PodciniLib upped to 1.1.10, external apps (if used) need to be updated for compatibility

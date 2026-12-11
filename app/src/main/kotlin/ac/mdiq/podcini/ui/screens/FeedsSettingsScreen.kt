@@ -759,7 +759,7 @@ fun FeedsSettingsScreen() {
                     @Composable
                     fun VolumeAdaptionDialog(onDismiss: () -> Unit) {
                         CommonPopupCard(onDismiss = { onDismiss() }) {
-                            val (selectedOption, onOptionSelected) = remember { mutableStateOf(feedToSet.volumeAdaptionSetting ) }
+                            val [selectedOption, onOptionSelected] = remember { mutableStateOf(feedToSet.volumeAdaptionSetting ) }
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 VolumeAdaptionSetting.entries.forEach { item ->
                                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1011,7 +1011,7 @@ fun FeedsSettingsScreen() {
                 fun ConfigAutoDLEQ(index: Int) {
                     Text(text = stringResource(R.string.algorithm) + " ${index+1}: ", style = CustomTextStyles.titleCustom, color = textColor, modifier = Modifier.padding(start = 20.dp))
                     if (feedsToSet.isNotEmpty()) feedToSet = feedsMap[feedsToSet[0].id] ?: (Feed().apply { autoDLEQs.add(AutoDLEQ()) } )
-                    val (selectedPolicy, onPolicySelected) = remember(index) { mutableStateOf(feedToSet.autoDLEQs[index].autoDLPolicy) }
+                    val [selectedPolicy, onPolicySelected] = remember(index) { mutableStateOf(feedToSet.autoDLEQs[index].autoDLPolicy) }
                     var episodesSortOrder by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodesSortOrderADL) }
                     var episodeFilter by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodeFilterADL) }
                     @Composable
@@ -1253,7 +1253,7 @@ fun FeedsSettingsScreen() {
                         @Composable
                         fun AutoDeleteDialog(onDismiss: () -> Unit) {
                             CommonPopupCard(onDismiss = { onDismiss() }) {
-                                val (selectedOption, onOptionSelected) = remember { mutableStateOf(autoDeletePolicy) }
+                                val [selectedOption, onOptionSelected] = remember { mutableStateOf(autoDeletePolicy) }
                                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     FeedAutoDeleteOptions.forEach { text ->
                                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

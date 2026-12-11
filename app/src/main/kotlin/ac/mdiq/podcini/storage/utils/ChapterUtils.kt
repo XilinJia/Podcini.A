@@ -154,7 +154,7 @@ class ChapterReader(input: CountingSource) : ID3Reader(input) {
                         Logd(TAG) { "readChapter Found title: ${chapter.title} ${chapter.start}" }
                     }
                     FRAME_ID_LINK -> {
-                        val (_, url) = readWXXXFrame(payload)
+                        val [_, url] = readWXXXFrame(payload)
                         try {
                             val decodedLink = url.decodeURLQueryComponent(charset = Charsets.ISO_8859_1)
                             chapter.link = decodedLink

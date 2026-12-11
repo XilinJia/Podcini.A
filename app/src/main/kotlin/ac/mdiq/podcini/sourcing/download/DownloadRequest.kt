@@ -78,7 +78,7 @@ class DownloadRequest: HasCredentials {
                     var url: String? = ""
                     runBlocking { sm.chooseVideoSpec(true) }
                     sm.curMuxedSpec?.let { url = it.url }
-                    this.sources[0] = if (!url.isNullOrBlank()) prepareUrl(url!!) else null
+                    this.sources[0] = if (!url.isNullOrBlank()) prepareUrl(url) else null
                     if (!this.sources[0].isNullOrBlank()) {
                         runBlocking { sm.chooseAudioSpec() }
                         sm.curAudioSpec?.let {

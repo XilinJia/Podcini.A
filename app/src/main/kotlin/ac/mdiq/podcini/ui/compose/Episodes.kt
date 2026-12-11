@@ -1615,7 +1615,7 @@ fun MonthYearInput(default: String, modifier: Modifier = Modifier, onError: (Str
 private fun convertMonthYearToUnixTime(monthYear: String, start: Boolean = true): Long? {
     val regex = Regex("^(0[1-9]|1[0-2])/\\d{4}$")
     if (!regex.matches(monthYear)) return null
-    val (month, year) = monthYear.split("/").map { it.toInt() }
+    val [month, year] = monthYear.split("/").map { it.toInt() }
     val localDate = if (start) LocalDate(year, month, 1) else LocalDate(year, month, 1).plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
     return localDate.atTime(0, 0).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
 }

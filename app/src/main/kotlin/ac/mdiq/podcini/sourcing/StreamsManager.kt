@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,7 +66,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
     var useMuxed by mutableStateOf(false)
 
     private val curLocales = mutableSetOf<String>()
-    private var useLocales: Set<String> = setOf()
+    private var prefLocales: Set<String> = setOf()
     private var useLocale: String? = null
     private var useCodex: String = "Any"
     private var useProt: String? = null
@@ -97,8 +99,9 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         if (!mediaSpecs.isInit) {
             Logd(TAG) { "getAVSpecs do init"}
             if (client == null) client = clientByEpisode(media)
+            if (client?.attributes?.hasSeparateAVs == false && client?.attributes?.hasVideo == true) useMuxed = true
             client?.withProvider {
-                try { it.getMediaSpecs(media.downloadUrl, (preferredLocales(media)?:setOf()).toList(), forceFetch) } catch (e: Exception) {
+                try { it.getMediaSpecs(media.downloadUrl, (preferredLocales(media)).toList(), forceFetch) } catch (e: Exception) {
                     Loge(TAG, e,"media source provides too many audio locales, try set your preferred languages in feed or app setting")
                     MediaSpecs()
                 }
@@ -122,18 +125,18 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         useABPS = aveBitrate
     }
 
-    private fun preferredLocales(media: Episode): Set<String>? {
+    private fun preferredLocales(media: Episode): Set<String> {
         Logd(TAG) { "preferredLocales media.feed?.preferredLnaguages: [${media.feed?.preferredLnaguages?.joinToString()}]" }
         Logd(TAG) { "preferredLocales appAttribs.langsPreferred: [${appAttribsFlow!!.value.langsPreferred.joinToString()}]" }
-        return media.feed?.preferredLnaguages?.ifEmpty { appAttribsFlow!!.value.langsPreferred }
+        return media.feed?.preferredLnaguages?.takeIf { it.isNotEmpty() } ?: appAttribsFlow!!.value.langsPreferred.takeIf { it.isNotEmpty() } ?: setOf("en-US", "en-GB", "en")
     }
 
     internal suspend fun chooseAudioSpec() {
         getAVSpecs()
         val asl = mutableListOf<AudioSpec>()
         //        Logd(TAG) { "useLocale: $useLocale useCodex: $useCodex useABPS: $useABPS audioIndex: $audioIndex" }
-        useLocales = preferredLocales(media)?.ifEmpty { setOf("en-US", "en-GB", "en") } ?: setOf("en-US", "en-GB", "en")
-        Logd(TAG) { "chooseAudioSpec useLocales: ${useLocales.joinToString()}" }
+        prefLocales = preferredLocales(media)
+        Logd(TAG) { "chooseAudioSpec mediaSpecs.audioSpecs: ${mediaSpecs.audioSpecs?.size} prefLocales: ${prefLocales.joinToString()}" }
         curLocales.clear()
         for (s in mediaSpecs.audioSpecs ?: listOf()) {
             Logd(TAG) { "chooseAudioSpec s.audioLocale [${s.audioLocale}] ${s.codec} ${s.averageBitrate}" }
@@ -142,11 +145,11 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                 when {
                     s.audioLocale == null -> asl.add(s)
                     useLocale != null -> asl.add(s)
-                    useLocales.any { it.equals(s.audioLocale, ignoreCase = true) } -> asl.add(s)
+                    prefLocales.any { it.equals(s.audioLocale, ignoreCase = true) } -> asl.add(s)
                 }
             }
         }
-        Logd(TAG) { "chooseAudioSpec langset: [${curLocales.joinToString()}]" }
+        Logd(TAG) { "chooseAudioSpec curLocales: [${curLocales.joinToString()}]" }
         if (curLocales.isNotEmpty()) {
             appIOScope.launch {
                 if (media.feed != null && !media.feed!!.langSet.containsAll(curLocales)) upsert(media.feed!!) { it.langSet.addAll(curLocales) }
@@ -155,13 +158,12 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         }
         Logd(TAG) { "chooseAudioSpec asl: ${asl.size}" }
         if (asl.isEmpty()) {
-            Loge(TAG, "chooseAudioSpec: eligible audio stream list is empty.\nAvailable languages: ${curLocales.joinToString()}.\nYou prefer: ${useLocales.joinToString()}")
+            Loge(TAG, "chooseAudioSpec: eligible audio stream list is empty.\nAvailable languages: ${curLocales.joinToString()}.\nYou prefer: ${prefLocales.joinToString()}")
             bitrateFlow.value = 0
             resolutionFlow.value = ""
             curAudioSpec = null
             return
         }
-
         if (useABPS > 0) {
             val audioSpec = asl.filter { it.averageBitrate == useABPS }.filter { useCodex == "Any" || it.codec == useCodex }.firstOrNull { useLocale == null || it.audioLocale == useLocale }
             if (audioSpec != null) {
@@ -172,7 +174,6 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                 return
             } else Logt(TAG, "chooseAudioSpec Requested audio doesn't exist ($useLocale, $useCodex, $useABPS), getting one based on settings.")
         }
-
         val prefLowQualityMedia: Boolean = appPrefsFlow!!.value.lowQualityOnMobile
         val audioIndex =
             if (networkMonitor.isNetworkRestricted && prefLowQualityMedia && media.feed?.audioQualitySetting == AVQuality.GLOBAL) 0
@@ -299,7 +300,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
             if (vprot == null || vprot == "Any" || s.deliveryMethod == vprot) cSet.add(s.codec?:"Any")
         }
         fun buildResoSet(s: VideoSpec, rSet: MutableSet<String>) {
-//            Logd(TAG) { "buildResoSet vprot: $vprot vcodec: $vcodec"}
+            Logd(TAG) { "buildResoSet vprot: $vprot vcodec: $vcodec"}
             s.resolution?.let {
                 if (vprot == null || vprot == "Any" || s.deliveryMethod == vprot) {
                     if (vcodec == "Any" || s.codec == vcodec) rSet.add(it)
@@ -327,7 +328,9 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
             val pSet = mutableSetOf<String>()
             val bSet = mutableSetOf<Int>()
             val cSet = mutableSetOf("Any")
+            Logd(TAG) { "LaunchedEffect(media.id, useMuxed, mediaSpecs) mediaSpecs.audioSpecs: ${mediaSpecs.audioSpecs?.size} "}
             for (s in mediaSpecs.audioSpecs?: listOf()) {
+                Logd(TAG) { "LaunchedEffect(media.id, useMuxed, mediaSpecs) s.audioLocale [${s.audioLocale}] ${s.codec} ${s.averageBitrate} "}
                 pSet.add(s.deliveryMethod?:"")
                 lSet.add(s.audioLocale?:"")
                 buildBRSet(s, bSet)
@@ -337,14 +340,16 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
             prots = pSet.toList()
             bitRates = bSet.toList()
             codecs = cSet.toList()
-            if (locale == null && locales.isNotEmpty()) locale = locales.firstOrNull { it in useLocales }
+            if (locale == null && locales.isNotEmpty()) locale = locales.firstOrNull { it in prefLocales }
             codec = useCodex
             bitrate = useABPS
             val rSet = mutableSetOf<String>()
             val vcSet = mutableSetOf<String>()
             val vpSet = mutableSetOf<String>()
             val vSpecs = if (!useMuxed && client?.attributes?.hasSeparateAVs == true) mediaSpecs.videoSpecs else mediaSpecs.muxedSpecs
+            Logd(TAG) { "\"LaunchedEffect(media.id, useMuxed, mediaSpecs) useMuxed: $useMuxed mediaSpecs.videoSpecs: ${mediaSpecs.videoSpecs?.size} mediaSpecs.muxedSpecs: ${mediaSpecs.muxedSpecs?.size}" }
             for (s in vSpecs?: listOf()) {
+                Logd(TAG) { "LaunchedEffect(media.id, useMuxed, mediaSpecs) s.codec [${s.codec}] ${s.deliveryMethod} "}
                 buildResoSet(s, rSet)
                 s.codec?.let { vcSet.add(it) }
                 s.deliveryMethod?.let { vpSet.add(it) }
@@ -355,7 +360,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         }
         Popup(onDismissRequest = { onDismiss() }, alignment = Alignment.TopStart, offset = IntOffset(100, 100), properties = PopupProperties(focusable = true)) {
             Card(modifier = Modifier.width(300.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, borderColor), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(modifier = Modifier.padding(8.dp)) {
+                Column(modifier = Modifier.padding(8.dp).verticalScroll(rememberScrollState())) {
                     Text(stringResource(R.string.stream_composer), color = textColor, style = MaterialTheme.typography.titleLarge)
                     Logd(TAG) { "mediaSpecs.muxedSpecs: ${mediaSpecs.muxedSpecs?.size}"}
                     if (client?.attributes?.hasVideo == true && client.attributes?.hasSeparateAVs == true && !mediaSpecs.muxedSpecs.isNullOrEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -367,8 +372,8 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                         Text(stringResource(R.string.audio)+":", color = textColor, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(R.string.audio_stream_set_sum), color = textColor, style = MaterialTheme.typography.labelSmall)
                         Text("${stringResource(R.string.locale)}: ${locale ?: "null"}", color = buttonColor, modifier = Modifier.padding(top = 5.dp, start = 10.dp).clickable { showLocales = !showLocales })
-                        if (showLocales && locales.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-                            val langs = remember { curLocales.toList() }
+                        if (showLocales && curLocales.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                            val langs = remember(curLocales.size) { curLocales.toList() }
                             for (index in langs.indices) {
                                 FilterChip(label = { Text(langs[index]) }, selected = locale==langs[index], border = filterChipBorder(locale==langs[index]), onClick = {
                                     locale = langs[index]

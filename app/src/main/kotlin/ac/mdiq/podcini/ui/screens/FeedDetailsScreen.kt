@@ -6,7 +6,7 @@ import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.download.RequestType
-import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOnceOrAsk
+import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOrAsk
 import ac.mdiq.podcini.sourcing.feed.Updater
 import ac.mdiq.podcini.sourcing.feed.Updater.Companion.updateFeedFull
 import ac.mdiq.podcini.sourcing.isExtFeed
@@ -14,6 +14,7 @@ import ac.mdiq.podcini.sourcing.sendFeed
 import ac.mdiq.podcini.sourcing.typeClientMap
 import ac.mdiq.podcini.storage.database.buildListInfo
 import ac.mdiq.podcini.storage.database.cleanUp
+import ac.mdiq.podcini.storage.database.deleteFeed
 import ac.mdiq.podcini.storage.database.getEpisodes
 import ac.mdiq.podcini.storage.database.getEpisodesAsListFlow
 import ac.mdiq.podcini.storage.database.getHistoryAsFlow
@@ -200,7 +201,7 @@ class FeedDetailsVM(feedId: Long = 0L, modeName: String = FeedScreenMode.List.na
     .stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = null)
 
     val episodesFlow: StateFlow<List<Episode>> = combine(feedFlow.filterNotNull(), screenModeFlow, snapshotFlow { enableFilter })
-        { feed, mode, enableFilter -> Triple(feed, mode, enableFilter) }.distinctUntilChanged().flatMapLatest { (feed, mode, enableFilter) ->
+        { feed, mode, enableFilter -> Triple(feed, mode, enableFilter) }.distinctUntilChanged().flatMapLatest { [feed, mode, enableFilter] ->
             Logd(TAG) { "episodesFlow rebuilding flow" }
             listIdentity = "FeedDetails.${feed.id}"
             when {
@@ -360,10 +361,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
         if (showRemoveFeedDialog) RemoveFeedDialog(listOf(feed!!), onDismiss = { showRemoveFeedDialog = false }) { navBack() }
         if (feed != null && showFilterDialog) {
             vm.showHeader = false
-            EpisodesFilterDialog(filter_ = feed!!.episodeFilter, onDismiss = {
-                vm.showHeader = true
-                showFilterDialog = false
-            }) { filter ->
+            EpisodesFilterDialog(filter_ = feed!!.episodeFilter, onDismiss = { vm.showHeader = true; showFilterDialog = false }) { filter ->
                 Logd(TAG) { "persist Episode Filter(): feedId = [${feed?.id}], andOr = ${filter.andOr}, ${filter.propertySet.size} filterValues = ${filter.propertySet}" }
                 appIOScope.launch { upsert(feed!!) { it.episodeFilter = filter } }
             }
@@ -384,8 +382,21 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                 }
             }
         }
-        if (showToDeviceDialog) SendToDevice(onDismiss = { showToDeviceDialog = false}) { host, port ->
-            appIOScope.launch { sendFeed(host, port, feed!!.id) { showToDeviceDialog =  false } }
+        if (showToDeviceDialog) SendToDevice(onDismiss = { showToDeviceDialog = false}) { host, port, remove, note ->
+            appIOScope.launch {
+                sendFeed(host, port, feed!!.id) {
+                    if (remove) appIOScope.launch { deleteFeed(feed!!.id) }
+                    else if (note.isNotBlank()) {
+                        appIOScope.launch {
+                            upsert(feed!!) {
+                                if (it.comment.isNotBlank()) it.comment += "\n"
+                                it.comment += fullDateTimeString() + "\n$note"
+                            }
+                        }
+                    }
+                    showToDeviceDialog =  false
+                }
+            }
         }
     }
 
@@ -715,7 +726,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                         refreshCB = {
                             when {
                                 feed == null -> Logt(TAG, "feed is null, can not refresh")
-                                feed!!.isSynthetic() && feed!!.liveSearchString.isNotBlank() && !feed!!.liveSearchername.isNullOrBlank() -> runOnceOrAsk(feeds = listOf(feed!!))
+                                feed!!.isSynthetic() && feed!!.liveSearchString.isNotBlank() && !feed!!.liveSearchername.isNullOrBlank() -> runOrAsk(feeds = listOf(feed!!))
                                 feed!!.isSynthetic() -> {
                                     val eps = realm.query(Episode::class).query("feedId == ${feed!!.id}").find()
                                     val count = eps.size
@@ -728,7 +739,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                                     }
                                     Logt(TAG, "episode count updated for synthetic feed: $count")
                                 }
-                                feed!!.inNormalVolume -> runOnceOrAsk(feeds = listOf(feed!!))
+                                feed!!.inNormalVolume -> runOrAsk(feeds = listOf(feed!!))
                                 else -> Logt(TAG, "feed is archived, can not refresh")
                             }
                         },

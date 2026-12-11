@@ -252,7 +252,7 @@ fun MainScreen() {
                 val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 val dynamicBottomPadding = when (sheetState.value) {
                     SheetPos.Expanded -> 300.dp + navigationBarBottom
-                    SheetPos.Partial -> playerMinHeight.dp
+                    SheetPos.Partial -> playerMinHeight.dp + 15.dp
                     else -> 0.dp
                 }
                 Box(modifier = Modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize().padding(bottom = dynamicBottomPadding)) {

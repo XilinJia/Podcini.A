@@ -302,7 +302,7 @@ fun ColorSchemePreview(scheme: ColorScheme = MaterialTheme.colorScheme) {
         "inversePrimary" to scheme.inversePrimary,
     )
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(swatches) { (name, color) ->
+        items(swatches) { [name, color] ->
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().background(color, RoundedCornerShape(8.dp)).border(1.dp, scheme.outlineVariant, RoundedCornerShape(8.dp)).padding(12.dp)) {
                 val textColor = if (color.luminance() > 0.5f) Color.Black else Color.White
                 Text(name, color = textColor)

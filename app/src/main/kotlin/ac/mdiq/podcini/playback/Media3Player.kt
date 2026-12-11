@@ -19,7 +19,6 @@ import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.fastForwardSecs
 import ac.mdiq.podcini.storage.database.isSkipSilence
 import ac.mdiq.podcini.storage.database.rewindSecs
-
 import ac.mdiq.podcini.storage.database.streamingCacheSizeMB
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
@@ -123,7 +122,6 @@ import androidx.media3.ui.DefaultTrackNameProvider
 import androidx.media3.ui.TrackNameProvider
 import io.github.xilinjia.krdb.ext.toRealmList
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -150,7 +148,6 @@ import java.nio.ByteBuffer
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import kotlin.math.abs
-import kotlin.text.substringAfterLast
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -815,7 +812,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                 mediaItem = mediaSource!!.mediaItem
                 setSourceCredentials(user, password)
             } else {
-                streamsManager.clearSpecs()
+//                streamsManager.clearSpecs()
                 forcePlaybackReset = true
                 throw Exception(context.getString(R.string.error_media_not_accessible))
             }
@@ -838,7 +835,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         val ext = mediaUrl.substringAfterLast(".")
         if (ext == "json") {
             val uf = mediaUrl.toUF()
-            var dir = uf.parent()!!
+            val dir = uf.parent()!!
             appIOScope.launch {
                 val json = uf.readString()
                 val pkg = Json.decodeFromString<AVJsonPkg>(json)

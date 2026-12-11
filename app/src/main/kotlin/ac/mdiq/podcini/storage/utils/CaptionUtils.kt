@@ -57,7 +57,7 @@ fun parseWebVtt(input: String): List<CaptionCue> {
             i++
             continue
         }
-        val (startMs, endMs) = timing
+        val [startMs, endMs] = timing
         i++
         val rawText = buildString {
             while (i < lines.size && lines[i].isNotEmpty()) {
@@ -193,7 +193,7 @@ fun parseJsonCaptions(json: String): List<CaptionCue> {
     val transcript = Json.decodeFromString<TranscriptJson>(json)
     val cues = mutableListOf<CaptionCue>()
     var current: CaptionCue? = null
-    for ((speaker1, startTime, endTime, body) in transcript.segments) {
+    for ([speaker1, startTime, endTime, body] in transcript.segments) {
         val startMs = (startTime * 1000).toLong()
         val endMs = ((endTime ?: startTime) * 1000).toLong()
         val speaker = speaker1.orEmpty()

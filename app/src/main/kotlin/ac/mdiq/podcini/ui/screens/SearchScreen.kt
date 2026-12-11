@@ -246,7 +246,7 @@ class SearchVM: ViewModel() {
 
     data class Triplet(val episodes: Flow<ResultsChange<Episode>>, val feeds: List<Feed>, val pafeeds: List<PAFeed>)
 
-    val episodesFlow: StateFlow<List<Episode>> = snapshotFlow { Pair(curSearchString, episodeSortOrder) }.flatMapLatest { (queryText, order) ->
+    val episodesFlow: StateFlow<List<Episode>> = snapshotFlow { Pair(curSearchString, episodeSortOrder) }.flatMapLatest { [queryText, order] ->
         val results_ = withContext(Dispatchers.IO) {
             if (queryText.isEmpty()) Triplet(emptyFlow(), listOf(), listOf())
             else {

@@ -95,7 +95,6 @@
     <string name="ask_remove_mark">您想要删除标记： %1$s？</string>
     <string name="play_mark_msg">当剧集播放时，可以寻找标记。</string>
     <string name="send_to_device">发送到设备</string>
-    <string name="send_to_device_sum">请确保广播端口号与接收者相同。</string>
     <string name="transfer_to_device">传输至设备</string>
     <string name="send">发送</string>
     <string name="receiver_tag">接收者: %1$s</string>

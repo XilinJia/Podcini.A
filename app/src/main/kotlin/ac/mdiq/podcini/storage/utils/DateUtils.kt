@@ -90,7 +90,7 @@ fun parseDate(input: String?): Instant? {
     if (isoInstant != null) return isoInstant
     var date = input.trim().replace('/', '-').replace(Regex("\\s+"), " ")
     date = date.replace(Regex("([+-]\\d\\d):(\\d\\d)$"), "$1$2")
-    KnownTimeZones.forEach { (zone, offset) -> if (date.endsWith(zone)) date = date.dropLast(zone.length) + offset }
+    KnownTimeZones.forEach { [zone, offset] -> if (date.endsWith(zone)) date = date.dropLast(zone.length) + offset }
     if (date.contains(',')) date = date.substringAfter(',').trim()
     date = date.replace(Regex("""\b(\d)\b"""), "0$1")
 

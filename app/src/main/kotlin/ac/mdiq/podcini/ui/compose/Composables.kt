@@ -293,12 +293,10 @@ fun CommonToast(onDismiss: () -> Unit) {
     }
     if (isForeground && commonConfirms.isEmpty()) {
         Popup(alignment = Alignment.Center, onDismissRequest = { onDismiss() }, properties = PopupProperties(focusable = false, clippingEnabled = false)) {
-//        Dialog(onDismissRequest = { onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true, dismissOnBackPress = true)) {
             Column(modifier = Modifier.background(MaterialTheme.colorScheme.secondary, RoundedCornerShape(8.dp)).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 var onHold by remember { mutableStateOf(false) }
                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "close", modifier = Modifier.padding(start = 8.dp).clickable {
-//                        toastMessagesFlow.update { it.filterNot { t-> t in toasts.take(3) } }
                         toastMessagesFlow.update { emptyList() }
                     })
                     Spacer(Modifier.weight(1f))

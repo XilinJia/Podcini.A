@@ -354,7 +354,7 @@ class FacetsVM(modeName_: String): ViewModel() {
     val episodesFlow: StateFlow<List<Episode>> = snapshotFlow { Triple(facetsMode, filterChanged, sortOrder) }.distinctUntilChanged().flatMapLatest { buildFlow() }
         .distinctUntilChanged().stateIn(scope = viewModelScope, started = SharingStarted.Eagerly, initialValue = emptyList())
 
-    val feedsAssFlow: StateFlow<List<Feed>> = combine(episodesFlow, snapshotFlow { showFeeds }) { episodes, showFeeds -> Pair(episodes, showFeeds) }.distinctUntilChanged().flatMapLatest { (episodes, showFeeds) ->
+    val feedsAssFlow: StateFlow<List<Feed>> = combine(episodesFlow, snapshotFlow { showFeeds }) { episodes, showFeeds -> Pair(episodes, showFeeds) }.distinctUntilChanged().flatMapLatest { [episodes, showFeeds] ->
         if (!showFeeds) updateToolbar(episodes)
         when {
             !showFeeds -> emptyFlow()

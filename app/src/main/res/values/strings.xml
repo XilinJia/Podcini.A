@@ -138,7 +138,8 @@
     <string name="play_mark_msg">The mark can be sought to when the episode is being played.</string>
 
     <string name="send_to_device">Send to device</string>
-    <string name="send_to_device_sum">Ensure the broadcast port number is the same as that on the receiver.</string>
+    <string name="send_to_device_sum">Start the receiver first. Ensure the broadcast port number is the same as that on the receiver. If "Remove local" is not checked, feed will be archived on local device.</string>
+    <string name="remove_local">Remove local</string>
 
     <string name="transfer_to_device">Transfer to device</string>
 
@@ -354,6 +355,8 @@
 
     <string name="media_type">Media type</string>
     <string name="unknown">Unknown</string>
+
+    <string name="locale_note">Your app is not running in default locales of {en, en-US, en-GB} and has not been set with a preferred language. To properly play external media, set your preferred languages in Settings->Playback.</string>
 
     <string name="stream_composer">Streams composer</string>
     <string name="locale">Locale</string>

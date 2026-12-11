@@ -1,3 +1,17 @@
+# 12.25.0
+
+* when refresh in Library or FeedDetails, show action promptly
+* when using external apps are enabled:
+	* MainActivity checks app locale, and if not in {en, en-US, en-GB}, prompt for setting
+	* when getting media from external apps, default preferred locales are set to {en, en-US, en-GB}
+	* when playing an external media, if preferred locale is not available, StreamChanger now allows to choose a locale
+	* fixed StreamChanger not selecting muxed video when the source is all muxed
+	* StreamChanger is scrollable
+* when sending feed to other device, there is option to remove it locally or add a note for archive
+* PodciniLib upped to 1.1.10, external apps (if used) need to be updated for compatibility
+* Kotlin upped to 2.5.0, krdb to 3.3.8
+* some code refactoring
+
 # 12.24.4
 
 * fixed local media not played with PlayerUI

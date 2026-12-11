@@ -11,8 +11,9 @@ import ac.mdiq.podcini.playback.cast.BaseActivity
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.AppGatewayRegistry
 import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager
-import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOnceOrAsk
+import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOrAsk
 import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.scheduleUpdateTaskOnce
+import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.migrationProg
 import ac.mdiq.podcini.storage.database.migrationStep
@@ -55,6 +56,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -64,6 +66,7 @@ import android.view.View
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -306,6 +309,13 @@ class MainActivity : BaseActivity() {
 //        if (!firstStart && appPrefsFlow?.value?.loadExternalApp == true && sourceClients.isEmpty())
 //            AppGatewayRegistry.initialize(true, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
 
+        if (appPrefsFlow!!.value.loadExternalApp && appAttribsFlow!!.value.langsPreferred.isEmpty()) {
+            val appLocales = AppCompatDelegate.getApplicationLocales()
+            val activeAppLocale = if (!appLocales.isEmpty) appLocales[0] else Resources.getSystem().configuration.locales[0]
+            Logd(TAG) { "activeAppLocale?.language: ${activeAppLocale?.language} ${activeAppLocale?.toLanguageTag()}"}
+            if (activeAppLocale?.language != "en") Logt(TAG, getString(R.string.locale_note))
+        }
+
         firstStart = false
         val curTime = nowInMillis()
         Logd(TAG) { "onResume curTime: $curTime postRepeatsTime: ${appPrefsFlow!!.value.postRepeatsTime}" }
@@ -410,7 +420,7 @@ class MainActivity : BaseActivity() {
         }
         if (intent.getBooleanExtra(Extras.refresh_on_start.name, false)) {
             Logd(TAG) { "handleNavIntent refresh_on_start" }
-            runOnceOrAsk()
+            runOrAsk()
         }
 
         // to avoid handling the intent twice when the configuration changes    TODO: this is not a good way

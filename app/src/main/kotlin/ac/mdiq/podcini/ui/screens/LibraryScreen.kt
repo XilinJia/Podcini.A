@@ -17,11 +17,11 @@ import ac.mdiq.podcini.sourcing.Receiver
 import ac.mdiq.podcini.sourcing.broadcastPresence
 import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.checkAndScheduleUpdateTaskOnce
 import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOnce
-import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOnceOrAsk
+import ac.mdiq.podcini.sourcing.feed.FeedUpdateManager.runOrAsk
 import ac.mdiq.podcini.sourcing.feed.loadLocalFolder
-import ac.mdiq.podcini.sourcing.sendCatalog
 import ac.mdiq.podcini.sourcing.sendFeed
 import ac.mdiq.podcini.storage.database.appAttribsFlow
+import ac.mdiq.podcini.storage.database.deleteFeed
 import ac.mdiq.podcini.storage.database.feedCountFlow
 import ac.mdiq.podcini.storage.database.queuesFlow
 import ac.mdiq.podcini.storage.database.queuesLive
@@ -70,6 +70,7 @@ import ac.mdiq.podcini.utils.NetworkUtils.getLocalIpAddress
 import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.formatDateTimeFlex
 import ac.mdiq.podcini.utils.formatWithGrouping
+import ac.mdiq.podcini.utils.fullDateTimeString
 import ac.mdiq.podcini.utils.timeIt
 import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
@@ -230,7 +231,7 @@ class LibraryVM : ViewModel() {
     var showAllFeeds by mutableStateOf(feedIdsToUse.isNotEmpty())
     var isViewGarden by mutableStateOf(feedIdsToUse.isNotEmpty())   // TODO, check
 
-    val subVolumesFlow = snapshotFlow { curVolume?.id }.combine(prefsFlow) { volumeId, prefs -> volumeId to prefs.showArchived }.distinctUntilChanged().flatMapLatest { (volumeId, showArchived) ->
+    val subVolumesFlow = snapshotFlow { curVolume?.id }.combine(prefsFlow) { volumeId, prefs -> volumeId to prefs.showArchived }.distinctUntilChanged().flatMapLatest { [volumeId, showArchived] ->
         val qStrArchive = if (curVolume == null) ( if (showArchived) "" else "AND id >= -1" ) else ""
         Logd(TAG) { "getVolumesFlow qStrArchive: $qStrArchive" }
         val realmFlow = realm.query(Volume::class).query("parentId == ${curVolume?.id ?: -1L} $qStrArchive").sort("name").asFlow()
@@ -259,7 +260,7 @@ class LibraryVM : ViewModel() {
         val showArchived: Boolean
     )
 
-    val feedsFlow: StateFlow<List<Feed>> = snapshotFlow { feedIdsToUse.size to (curVolume?.id to showAllFeeds) }.combine(prefsFlow) { (feedCount, volumeInfo), prefs ->
+    val feedsFlow: StateFlow<List<Feed>> = snapshotFlow { feedIdsToUse.size to (curVolume?.id to showAllFeeds) }.combine(prefsFlow) { [feedCount, volumeInfo], prefs ->
         FeedsFlowkeys(id = volumeInfo.first, showAllFeeds = volumeInfo.second, feedsFiltered = prefs.feedsFiltered, feedsSorted = prefs.feedsSorted, showArchived = prefs.showArchived) }
         .distinctUntilChanged().flatMapLatest {
             Logd(TAG) { "feedsFlow $it" }
@@ -342,7 +343,7 @@ class LibraryVM : ViewModel() {
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
-            queuesFlow.map { it.list.size to it }.distinctUntilChanged { old, new -> old.first == new.first }.collect { (_, results) ->
+            queuesFlow.map { it.list.size to it }.distinctUntilChanged { old, new -> old.first == new.first }.collect { [_, results] ->
                 upsert(prefsFlow.value) { it.queueSelIds = results.list.map { q -> q.id }.toRealmSet() }
             }
         }
@@ -672,7 +673,7 @@ fun LibraryScreen() {
     var selectMode by remember { mutableStateOf(false) }
 
     var showReceiverDialog by remember { mutableStateOf(false) }
-    var showSendCatalogDialog by remember { mutableStateOf(false) }
+//    var showSendCatalogDialog by remember { mutableStateOf(false) }
     var showToDeviceDialog by remember { mutableStateOf(false) }
     var showRemoveFeedDialog by remember { mutableStateOf(false) }
     var showChooseRatingDialog by remember { mutableStateOf(false) }
@@ -869,7 +870,7 @@ fun LibraryScreen() {
                                 message = context.getString(R.string.full_refresh_Confirm_message),
                                 confirmRes = R.string.yes,
                                 cancelRes = R.string.no,
-                                onConfirm = { runOnceOrAsk(fullUpdate = true, removeUnlisted = true) })
+                                onConfirm = { runOrAsk(fullUpdate = true, removeUnlisted = true) })
                         }
                         else {
                             if (vm.curVolume!!.isLocal) {
@@ -886,7 +887,7 @@ fun LibraryScreen() {
                                     message = context.getString(R.string.full_refresh_Confirm_message),
                                     confirmRes = R.string.yes,
                                     cancelRes = R.string.no,
-                                    onConfirm = { runOnceOrAsk(vm.curVolume!!.allFeeds, fullUpdate = true, doItWanyway = vm.curVolume!!.isNormal, removeUnlisted = true) })
+                                    onConfirm = { runOrAsk(vm.curVolume!!.allFeeds, fullUpdate = true, doItWanyway = vm.curVolume!!.isNormal, removeUnlisted = true) })
                             }
                         }
                         expanded = false
@@ -1638,7 +1639,7 @@ fun LibraryScreen() {
         }
 
         if (showReceiverDialog) ReceiveContentDialog()
-        if (showSendCatalogDialog) SendToDevice(onDismiss = { showSendCatalogDialog = false}) { host, port -> sendCatalog(host, port) { showSendCatalogDialog =  false } }
+//        if (showSendCatalogDialog) SendToDevice(onDismiss = { showSendCatalogDialog = false}) { host, port -> sendCatalog(host, port) { showSendCatalogDialog =  false } }
         if (showFilterDialog) FilterDialog(FeedFilter(subPrefs.feedsFilter)) { showFilterDialog = false }
         if (showSortDialog) SortDialog { showSortDialog = false }
         if (showNewSynthetic) CommonPopupCard(onDismiss = { showNewSynthetic = false }) { AmendSyntheticFeed(volume = vm.curVolume, onDismiss = { showNewSynthetic = false }) {} }
@@ -1769,12 +1770,22 @@ fun LibraryScreen() {
         }
         if (volumeToOperate != null) VolumeOptionsMenu { volumeToOperate = null }
 
-        if (showToDeviceDialog) SendToDevice(onDismiss = { showToDeviceDialog = false }) { host, port ->
+        if (showToDeviceDialog) SendToDevice(onDismiss = { showToDeviceDialog = false }) { host, port, remove, note ->
             appIOScope.launch {
                 var i = 0
                 val num = feedsSelected.size
                 for (feed in feedsSelected) {
-                    sendFeed(host, port, feed.id) { }
+                    sendFeed(host, port, feed.id) {
+                        if (remove) appIOScope.launch { deleteFeed(feed.id) }
+                        else if (note.isNotBlank()) {
+                            appIOScope.launch {
+                                upsert(feed) {
+                                    if (it.comment.isNotBlank()) it.comment += "\n"
+                                    it.comment += fullDateTimeString() + "\n$note"
+                                }
+                            }
+                        }
+                    }
                     Logt(TAG, "feeds transferred ${++i} / $num, waiting 5 seconds to do next")
                     delay(10000.milliseconds)
                 }

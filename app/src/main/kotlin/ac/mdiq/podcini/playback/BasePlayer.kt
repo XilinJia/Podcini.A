@@ -417,7 +417,7 @@ abstract class BasePlayer {
         resetPlayerAttributes()
 
         isStartWhenPrepared = startWhenPrepared
-        prefSpeedPitchOf(curMediaFlow.value!!).let { (sp, pi)-> setPlaybackParams(sp, pi) }
+        prefSpeedPitchOf(curMediaFlow.value!!).let { [sp, pi] -> setPlaybackParams(sp, pi) }
         setRepeat(shouldRepeatFlow.value)
         setSkipSilence()
         dataSourceJob = appIOScope.launch {

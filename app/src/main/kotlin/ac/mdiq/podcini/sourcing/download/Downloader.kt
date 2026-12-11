@@ -255,7 +255,7 @@ class Downloader(val request: DownloadRequest) {
                 }
                 when (probe) {
                     is Probe.Playlist -> {
-                        val (text, url) = resolveMediaPlaylist(probe.text, probe.url)
+                        val [text, url] = resolveMediaPlaylist(probe.text, probe.url)
                         downloadHLS(playlistText = text, playlistUrl = url)
                     }
                     is Probe.Media -> {

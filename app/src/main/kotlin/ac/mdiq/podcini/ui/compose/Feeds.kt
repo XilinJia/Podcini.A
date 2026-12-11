@@ -393,7 +393,7 @@ fun AssociatedFeedsGrid(feedsAssociated: List<Feed>) {
 }
 
 @Composable
-fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int)->Job?) {
+fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int, Boolean, String)->Job?) {
     val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
     var host by remember { mutableStateOf("") }
     var port by remember { mutableIntStateOf(0) }
@@ -401,8 +401,9 @@ fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int)->Job?) {
     var uid by remember { mutableStateOf("") }
     val udpPort = rememberTextFieldState(initialText = appAttribs.udpPort.toString())
     var sendJob by remember { mutableStateOf<Job?>(null) }
-    val portN = remember(udpPort.text) { udpPort.text.toString().toIntOrNull()?:0 }
-    LaunchedEffect(portN) {
+    var portN by remember { mutableIntStateOf(udpPort.text.toString().toIntOrNull()?:0) }
+    LaunchedEffect(udpPort.text) {
+        portN = udpPort.text.toString().toIntOrNull()?:0
         listenForUDPBroadcasts(portN) { list ->
             if (list.isNotEmpty()) {
                 host = list[0].ip
@@ -419,6 +420,8 @@ fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int)->Job?) {
     }
     DisposableEffect(Unit) { onDispose { cleanup() } }
 
+    var remove by remember { mutableStateOf(false) }
+    val noteState = rememberTextFieldState(initialText = "")
     AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = {  },
         title = { Text(stringResource(R.string.send_to_device), style = CustomTextStyles.titleCustom) },
         text = {
@@ -426,13 +429,18 @@ fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int)->Job?) {
                 Text(stringResource(R.string.send_to_device_sum))
                 TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
                 Text(stringResource(R.string.receiver_tag, "$name:$host:$port"))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = remove, onCheckedChange = { remove = it })
+                    Text(text = stringResource(R.string.remove_local), style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.padding(start = 10.dp))
+                }
+                if (!remove) BasicTextField(state = noteState, textStyle = TextStyle(fontSize = 16.sp, color = textColor), modifier = Modifier.fillMaxWidth().trackAsTextField().padding(start = 10.dp, end = 10.dp, bottom = 10.dp).height(100.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
             }
             CommonToast(onDismiss = { })
         },
         confirmButton = {
             TextButton(enabled = sendJob == null && host.isNotEmpty(), onClick = {
                 if (portN != appAttribs.udpPort) appIOScope.launch { upsert(appAttribs) { it.udpPort = portN } }
-                sendJob = cb(host, port)
+                sendJob = cb(host, port, remove, noteState.text.toString())
             }) { Text(stringResource(R.string.send)) }
         },
         dismissButton = { TextButton(onClick = { cleanup() }) { Text(stringResource(R.string.cancel_label)) } }

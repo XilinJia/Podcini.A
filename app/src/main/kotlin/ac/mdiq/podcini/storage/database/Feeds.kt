@@ -424,7 +424,7 @@ suspend fun cleanUp(feed: Feed) {
         }
     }
     realm.write {
-        for ((k, v) in map.entries) {
+        for ([k, v] in map.entries) {
             if (v.size < 2) continue
             Logd(TAG) { "cleanUp removing ${v.size - 1} duplicates on $k" }
             val ecs = v.sortedByDescending { it.comment.length }

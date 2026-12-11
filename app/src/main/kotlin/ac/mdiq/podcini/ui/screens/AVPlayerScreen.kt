@@ -256,7 +256,7 @@ class AVPlayerVM(val playerId: Int): ViewModel() {
         curIdJob = viewModelScope.launch {
             theatres[playerId].mPlayerFlow.flatMapLatest { player -> player?.curMediaFlow?.map { media -> player to media } ?: flowOf(null) }
                 .distinctUntilChanged { old, new -> old?.second?.id == new?.second?.id }.collect { playerAndMedia ->
-                    val (player, media) = playerAndMedia ?: (null to null)
+                    val [player, media] = playerAndMedia ?: (null to null)
                     episodeFeed = media?.feed
                     volumeAdaption = VolumeAdaptionSetting.OFF
                     curPlaybackSpeed = player?.curPlayerSpeedFlow?.value ?: 1f
@@ -396,9 +396,7 @@ fun ControlUI(vm: AVPlayerVM) {
                     Logd(TAG) { "detectHorizontalDragGestures velocity: $velocity distance: $distance" }
                     val shouldSwipe = abs(distance) > swipeDistanceThreshold && abs(velocity) > swipeVelocityThreshold
                     if (shouldSwipe) {
-                        if (distance < 0) {
-                            sheetState.value = SheetPos.Hidden
-                        }
+                        if (distance < 0) sheetState.value = SheetPos.Hidden
                         else showSleepTimeDialog = true
                     }
 //                    offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
@@ -959,7 +957,7 @@ fun AVPlayerScreen() {
             SelectionContainer { Text(episode.title ?: "No title", textAlign = TextAlign.Center, color = textColor, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 5.dp)) }
             Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(modifier = Modifier.weight(0.1f))
-                if (episode.captionCues.isNotEmpty()) Icon(imageVector = if (showCaption) Icons.Default.CheckCircle else ImageVector.vectorResource(androidx.media3.session.R.drawable.media3_icon_closed_captions),
+                if (episode.captionCues.isNotEmpty()) Icon(imageVector = if (showCaption) Icons.Default.CheckCircle else ImageVector.vectorResource(R.drawable.outline_closed_caption_24),
                     contentDescription = "caption", tint = if (showCaption) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.combinedClickable(
                         onClick = {
                             showCaption = !showCaption

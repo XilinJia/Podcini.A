@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 166
-        versionName = "12.24.4"
+        versionCode = 167
+        versionName = "12.25.0"
 
         ndkVersion = "30.0.16248370"
 
@@ -208,9 +208,10 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.compose.foundation:foundation-layout")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.foundation:foundation-layout")
+    implementation("androidx.compose.ui:ui-text")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-tooling-preview")
 
@@ -254,11 +255,11 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.9.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-    implementation("com.github.XilinJia:PodciniLib:1.1.9")
+    implementation("com.github.XilinJia:PodciniLib:1.1.10")
     implementation("io.github.xilinjia.krdb:library-base:${project.property("krdb_version")}")
 
-    implementation("io.coil-kt.coil3:coil-compose:3.6.3")
-    implementation("io.coil-kt.coil3:coil-network-ktor3:3.6.3")
+    implementation("io.coil-kt.coil3:coil-compose:3.7.0")
+    implementation("io.coil-kt.coil3:coil-network-ktor3:3.7.0")
 
     implementation("io.ktor:ktor-http:3.6.2")
     implementation("io.ktor:ktor-client-core:3.6.2")

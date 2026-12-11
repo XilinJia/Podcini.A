@@ -283,7 +283,7 @@ private fun daysSinceEpochUtc(year: Int, month: Int, day: Int): Long {
  * use expect/actual to convert epoch millis to local fields per-platform.
  */
 fun formatEpochMillisSimple(epochMillis: Long, pattern: String): String {
-    val (y, mo, d, h, mi, s, ms) = utcFieldsFromEpochMillis(epochMillis)
+    val [y, mo, d, h, mi, s, ms] = utcFieldsFromEpochMillis(epochMillis)
     // Replace tokens — replace longer tokens first (SSS before ss, yyyy before yy if added later)
     return pattern
         .replace("yyyy", y.toString().padStart(4, '0'))
@@ -311,7 +311,7 @@ private fun utcFieldsFromEpochMillis(ms: Long): DateTimeFields {
     val second = (secondsOfDay % 60).toInt()
     val milli = (rem % 1000).toInt()
 
-    val (year, month, day) = ymdFromDaysSinceEpoch(days)
+    val [year, month, day] = ymdFromDaysSinceEpoch(days)
     return DateTimeFields(year, month, day, hour, minute, second, milli)
 }
 

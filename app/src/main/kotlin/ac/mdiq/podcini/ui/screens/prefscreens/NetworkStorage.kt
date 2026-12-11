@@ -336,8 +336,7 @@ fun NetworkStorageScreen() {
             val appAttribs by appAttribsFlow!!.collectAsStateWithLifecycle()
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.identifier), color = textColor, style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold, modifier = Modifier.wrapContentWidth())
-                var name = remember(appAttribs.name) { TextFieldState(appAttribs.name) }
-//                val name = rememberTextFieldState(initialText = appAttribs.name)
+                val name = remember(appAttribs.name) { TextFieldState(appAttribs.name) }
                 var showIcon by remember(name.text) { mutableStateOf(name.text != appAttribs.name) }
                 TextField(state = name, modifier = Modifier.trackAsTextField().weight(1f).padding(start = 8.dp),
                     trailingIcon = {

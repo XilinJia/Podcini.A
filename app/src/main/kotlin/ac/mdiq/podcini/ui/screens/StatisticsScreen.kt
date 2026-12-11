@@ -435,7 +435,7 @@ fun StatisticsScreen() {
                 "${dateTime.year}-${dateTime.month.number}"
             }
             val orderedGroupedItems = groupdMedias.toList().sortedBy {
-                val (key, _) = it
+                val [key, _] = it
                 val year = key.substringBefore("-").toInt()
                 val month = key.substringAfter("-").toInt()
                 year * 12 + month
@@ -709,7 +709,7 @@ private fun resultOf(episodes: List<Episode>, feedId: Long = 0L, forDL: Boolean 
 
     val groupdMedias = episodes.groupBy { it.feedId ?: 0L }
     result.oldestDate = Long.MAX_VALUE
-    for ((fid, episodes) in groupdMedias) {
+    for ([fid, episodes] in groupdMedias) {
         val feed = feedsMap[fid] ?: continue
         Logd(TAG) { "resultOf feed: ${feed.title}" }
         val fStat = FeedStatistics()
