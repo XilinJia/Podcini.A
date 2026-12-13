@@ -23,6 +23,7 @@ import ac.mdiq.podcini.storage.database.skipforwardSpeed
 import ac.mdiq.podcini.storage.database.speedforwardSpeed
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
+import ac.mdiq.podcini.storage.model.Mark
 import ac.mdiq.podcini.storage.specs.EmbeddedChapterImage
 import ac.mdiq.podcini.storage.specs.MediaType
 import ac.mdiq.podcini.storage.specs.Rating
@@ -373,7 +374,6 @@ fun ControlUI(vm: AVPlayerVM) {
     }
 
     var recordingStartTime by remember { mutableStateOf<Long?>(null) }
-
     val velocityTracker = remember { VelocityTracker() }
     val offsetX = remember(episode?.id) { Animatable(0f) }
     val swipeVelocityThreshold = 1500f
@@ -431,25 +431,24 @@ fun ControlUI(vm: AVPlayerVM) {
         Spacer(Modifier.weight(0.1f))
         val isRecording by player?.isRecordingFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(false) }
         val recordColor = if (!isRecording) { if (episode != null && player?.isPlaying == true) buttonColor else Color.Gray } else Color.Red
-        Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fiber_manual_record_24), tint = recordColor, contentDescription = "record",
-            modifier = Modifier.size(buttonSize).combinedClickable(
-                onClick = {
-                    if (episode != null && player?.isPlaying == true) {
-                        val pos = player.getPosition().toLong()
-                        appIOScope.launch { upsert(episode!!) { it.marks.add(pos) } }
-                        Logt(TAG, "position $pos marked for ${episode?.title}")
-                    } else Loge(TAG, "Marking position only works during playback.") },
-                onLongClick = {
-                    if (episode != null && player?.isPlaying == true) {
-                        if (recordingStartTime == null) {
-                            recordingStartTime = player.getPosition().toLong()
-                            player.recordClip(recordingStartTime!!)
-                        } else {
-                            player.recordClip(recordingStartTime!!, player.getPosition().toLong())
-                            recordingStartTime = null
-                        }
-                    } else Loge(TAG, "Recording only works during playback.")
-                }))
+        Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_fiber_manual_record_24), tint = recordColor, contentDescription = "record", modifier = Modifier.size(buttonSize).combinedClickable(
+            onClick = {
+                if (episode != null && player?.isPlaying == true) {
+                    val pos = player.getPosition().toLong()
+                    appIOScope.launch { upsert(episode!!) { it.marks.add(Mark(pos)) } }
+                    Logt(TAG, "position $pos marked for ${episode?.title}")
+                } else Loge(TAG, "Marking position only works during playback.") },
+            onLongClick = {
+                if (episode != null && player?.isPlaying == true) {
+                    if (recordingStartTime == null) {
+                        recordingStartTime = player.getPosition().toLong()
+                        player.recordClip(recordingStartTime!!)
+                    } else {
+                        player.recordClip(recordingStartTime!!, player.getPosition().toLong())
+                        recordingStartTime = null
+                    }
+                } else Loge(TAG, "Recording only works during playback.")
+            }))
         Spacer(Modifier.weight(0.1f))
         Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.size(50.dp).combinedClickable(
             onClick = { player?.seekDelta(-rewindSecs * 1000) }, onLongClick = { player?.seekTo(0) })) {
@@ -539,8 +538,7 @@ fun ProgressBar(vm: AVPlayerVM) {
             val progressFraction by remember(sliderState, range) {
                 computedStateOf {
                     val span = range.endInclusive - range.start
-                    if (span <= 0f) 0f
-                    else ((sliderState.value - range.start) / span).coerceIn(0f, 1f)
+                    if (span <= 0f) 0f else ((sliderState.value - range.start) / span).coerceIn(0f, 1f)
                 }
             }
             Text(durationStringFull(sliderState.value.toInt()), color = distColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.align(if (progressFraction < 0.5f) Alignment.CenterEnd else Alignment.CenterStart))
@@ -768,18 +766,9 @@ fun AVPlayerScreen() {
                 IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                 DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
                     if (vm0.landscape) {
-                        if (client?.attributes?.hasMultiQualities == true) DropdownMenuItem(text = { Text(stringResource(R.string.change_stream)) }, onClick = {
-                            showAVChooser = true
-                            expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.queue)) }, onClick = {
-                            navTo(Queues(id=actQueueFlow.value.id))
-                            expanded = false
-                        })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.open_feed)) }, onClick = {
-                            vm.episodeFeed?.let { navTo(FeedDetails(feedId=it.id)) }
-                            expanded = false
-                        })
+                        if (client?.attributes?.hasMultiQualities == true) DropdownMenuItem(text = { Text(stringResource(R.string.change_stream)) }, onClick = { showAVChooser = true; expanded = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.queue)) }, onClick = { navTo(Queues(id=actQueueFlow.value.id)); expanded = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.open_feed)) }, onClick = { vm.episodeFeed?.let { navTo(FeedDetails(feedId=it.id)) }; expanded = false })
                         DropdownMenuItem(text = { Text(stringResource(R.string.playback_speed)) }, onClick = {
                             actPlayerId = vm.playerId
                             showSpeedDialog = true
@@ -787,10 +776,7 @@ fun AVPlayerScreen() {
                         })
                     }
                     var sleeperRes by remember { mutableIntStateOf(if (!isSleepTimerActive()) R.string.set_sleeptimer_label else R.string.sleep_timer_label) }
-                    DropdownMenuItem(text = { Text(stringResource(sleeperRes)) }, onClick = {
-                        showSleepTimeDialog = true
-                        expanded = false
-                    })
+                    DropdownMenuItem(text = { Text(stringResource(sleeperRes)) }, onClick = { showSleepTimeDialog = true; expanded = false })
                     DropdownMenuItem(text = { Text(stringResource(R.string.share_label)) }, onClick = {
                         actPlayerId = vm.playerId
                         showShareDialog = true
@@ -855,14 +841,8 @@ fun AVPlayerScreen() {
                         showShareDialog = true
                         expanded = false
                     })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_cache)) }, onClick = {
-                        appMainScope.launch { player?.clearFromCache(episode.id.toString()) }
-                        expanded = false
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_all_cache)) }, onClick = {
-                        appMainScope.launch { player?.clearFromCache(null) }
-                        expanded = false
-                    })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_cache)) }, onClick = { appMainScope.launch { player?.clearFromCache(episode.id.toString()) }; expanded = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_all_cache)) }, onClick = { appMainScope.launch { player?.clearFromCache(null) }; expanded = false })
 //                    DropdownMenuItem(text = { Text(stringResource(R.string.reset_player)) }, onClick = {
 //                        playbackService?.recreateMediaPlayer()
 //                        expanded = false

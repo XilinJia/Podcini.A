@@ -426,14 +426,18 @@ fun SendToDevice(onDismiss: ()->Unit, cb: (String, Int, Boolean, String)->Job?) 
         title = { Text(stringResource(R.string.send_to_device), style = CustomTextStyles.titleCustom) },
         text = {
             Column {
-                Text(stringResource(R.string.send_to_device_sum))
-                TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
-                Text(stringResource(R.string.receiver_tag, "$name:$host:$port"))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = remove, onCheckedChange = { remove = it })
-                    Text(text = stringResource(R.string.remove_local), style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.padding(start = 10.dp))
+                if (sendJob == null) {
+                    Text(stringResource(R.string.send_to_device_sum))
+                    TextField(state = udpPort, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = { Text(stringResource(R.string.broadcast_port)) }, lineLimits = TextFieldLineLimits.SingleLine, modifier = Modifier.trackAsTextField().padding(end = 8.dp))
                 }
-                if (!remove) BasicTextField(state = noteState, textStyle = TextStyle(fontSize = 16.sp, color = textColor), modifier = Modifier.fillMaxWidth().trackAsTextField().padding(start = 10.dp, end = 10.dp, bottom = 10.dp).height(100.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
+                Text(stringResource(R.string.receiver_tag, "$name:$host:$port"))
+                if (sendJob == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = remove, onCheckedChange = { remove = it })
+                        Text(text = stringResource(R.string.remove_local), style = MaterialTheme.typography.bodyMedium, color = textColor, modifier = Modifier.padding(start = 10.dp))
+                    }
+                    if (!remove) BasicTextField(state = noteState, textStyle = TextStyle(fontSize = 16.sp, color = textColor), modifier = Modifier.fillMaxWidth().trackAsTextField().padding(start = 10.dp, end = 10.dp, bottom = 10.dp).height(100.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
+                }
             }
             CommonToast(onDismiss = { })
         },

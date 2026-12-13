@@ -1,0 +1,5 @@
+* fixed again crash when setting multiple feeds to auto-enqueue/download
+* in device transfer, tidied up sender/receiver dialogs
+* marks can now be added with note
+* in EpisodeDetails, click on mark timestamp seeks, on note opens mark edit dialog,
+* DB migration is performed on first launch

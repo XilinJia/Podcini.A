@@ -407,7 +407,7 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
                 if (subscribePress) {
                     subscribePress = false
                     appIOScope.launch {
-                        val feedExisting = feedById(feedId, true)?: return@launch
+                        val feedExisting = feedById(feedId, copy = true)?: return@launch
                         Logd(TAG) { "handleUpdatedFeedStatus ${feedExisting.title} ${feedExisting.author}" }
                         if (appPrefsFlow!!.value.enableAutoDl && !isExtFeed(feedExisting)) feedExisting.autoDownload = autoDownloadChecked
                         if (!username.isNullOrBlank()) {

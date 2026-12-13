@@ -11,7 +11,7 @@ import ac.mdiq.podcini.sourcing.clientsHaveMultiQ
 import ac.mdiq.podcini.sourcing.feed.Updater
 import ac.mdiq.podcini.sourcing.typeClientMap
 import ac.mdiq.podcini.storage.database.appPrefsFlow
-import ac.mdiq.podcini.storage.database.feedsMap
+import ac.mdiq.podcini.storage.database.feedById
 import ac.mdiq.podcini.storage.database.prefStreamOverDownload
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
@@ -221,8 +221,7 @@ fun FeedsSettingsScreen() {
     @Composable
     fun MyTopAppBar() {
         Box {
-            TopAppBar(title = { Text(text = stringResource(R.string.feed_settings_label), fontSize = 20.sp, fontWeight = FontWeight.Bold) },
-                navigationIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!navBack()) drawerController?.open() }) } )
+            TopAppBar(title = { Text(text = stringResource(R.string.feed_settings_label), fontSize = 20.sp, fontWeight = FontWeight.Bold) }, navigationIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back or drawer", modifier = Modifier.padding(horizontal = 7.dp).clickable { if (!navBack()) drawerController?.open() }) } )
             HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
@@ -1010,10 +1009,11 @@ fun FeedsSettingsScreen() {
                 @Composable
                 fun ConfigAutoDLEQ(index: Int) {
                     Text(text = stringResource(R.string.algorithm) + " ${index+1}: ", style = CustomTextStyles.titleCustom, color = textColor, modifier = Modifier.padding(start = 20.dp))
-                    if (feedsToSet.isNotEmpty()) feedToSet = feedsMap[feedsToSet[0].id] ?: (Feed().apply { autoDLEQs.add(AutoDLEQ()) } )
-                    val [selectedPolicy, onPolicySelected] = remember(index) { mutableStateOf(feedToSet.autoDLEQs[index].autoDLPolicy) }
-                    var episodesSortOrder by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodesSortOrderADL) }
-                    var episodeFilter by remember { mutableStateOf(feedToSet.autoDLEQs[index].episodeFilterADL) }
+                    if (feedsToSet.isNotEmpty() && feedToSet.autoDLEQs.isEmpty()) feedToSet = feedById(feedsToSet[0].id, force = true) ?: (Feed().apply { autoDLEQs.add(AutoDLEQ()) } )
+                    val autoDLEQ = remember(feedToSet.autoDLEQs.size, index) { if (feedToSet.autoDLEQs.isEmpty()) AutoDLEQ() else feedToSet.autoDLEQs[index] }
+                    val [selectedPolicy, onPolicySelected] = remember(autoDLEQ) { mutableStateOf(autoDLEQ.autoDLPolicy) }
+                    var episodesSortOrder by remember(autoDLEQ) { mutableStateOf(autoDLEQ.episodesSortOrderADL) }
+                    var episodeFilter by remember(autoDLEQ) { mutableStateOf(autoDLEQ.episodeFilterADL) }
                     @Composable
                     fun AutoDLEQPolicyDialog(onDismiss: () -> Unit) {
                         AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { onDismiss() },
@@ -1188,7 +1188,7 @@ fun FeedsSettingsScreen() {
                         Column(modifier = Modifier.padding(start = 20.dp)) {
                             Row(Modifier.fillMaxWidth()) {
                                 val showDialog = remember { mutableStateOf(false) }
-                                if (showDialog.value) AutoDownloadFilterDialog(feedToSet.autoDLEQs[index].autoDownloadFilter!!, ADLIncExc.INCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
+                                if (showDialog.value) AutoDownloadFilterDialog(autoDLEQ.autoDownloadFilter!!, ADLIncExc.INCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
                                 Text(text = stringResource(R.string.episode_inclusive_filters_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
                             }
                             Text(text = stringResource(R.string.episode_filters_description), style = MaterialTheme.typography.bodyMedium, color = textColor)
@@ -1197,7 +1197,7 @@ fun FeedsSettingsScreen() {
                         Column(modifier = Modifier.padding(start = 20.dp)) {
                             Row(Modifier.fillMaxWidth()) {
                                 val showDialog = remember { mutableStateOf(false) }
-                                if (showDialog.value) AutoDownloadFilterDialog(feedToSet.autoDLEQs[index].autoDownloadFilter!!, ADLIncExc.EXCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
+                                if (showDialog.value) AutoDownloadFilterDialog(autoDLEQ.autoDownloadFilter!!, ADLIncExc.EXCLUDE, onDismiss = { showDialog.value = false }) { filter -> appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.autoDLEQs[index]?.autoDownloadFilter = filter } } } }
                                 Text(text = stringResource(R.string.episode_exclusive_filters_label), style = CustomTextStyles.titleCustom, color = buttonColor, modifier = Modifier.clickable { showDialog.value = true })
                             }
                             Text(text = stringResource(R.string.episode_filters_description), style = MaterialTheme.typography.bodyMedium, color = textColor)

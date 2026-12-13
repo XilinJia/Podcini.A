@@ -159,7 +159,7 @@ class Episode : RealmObject {
 
     var clips: RealmSet<String> = realmSetOf()
 
-    var marks: RealmSet<Long> = realmSetOf()
+    var marks: RealmList<Mark> = realmListOf()
 
     var podcastIndexChapterUrl: String? = null
 
@@ -636,7 +636,7 @@ class Episode : RealmObject {
         if (related.size != other.related.size) return false
         if (tags.size != other.tags.size) return false
         if (clips.size != other.clips.size) return false
-        if (marks.size != other.marks.size) return false
+        if (marks != other.marks) return false
         if (chapters.size != other.chapters.size) return false
         if (transcript?.length != other.transcript?.length) return false
         if (captionCues.size != other.captionCues.size) return false
@@ -693,7 +693,7 @@ class Episode : RealmObject {
         result = 31 * result + related.size
         result = 31 * result + tags.size
         result = 31 * result + clips.size
-        result = 31 * result + marks.size
+        result = 31 * result + marks.hashCode()
         result = 31 * result + comment.hashCode()
         result = 31 * result + todos.hashCode()
         result = 31 * result + fileUrl.hashCode()
@@ -746,7 +746,7 @@ data class EpisodeDTO(
     val isAutoDownloadEnabled: Boolean = true,
 
     val tags: Set<String> = setOf(),
-    val marks: Set<Long> = setOf(),
+    val marks: List<MarkDTO> = listOf(),
     val clips: Set<String> = setOf(),
     val todos: List<TodoDTO> = listOf(),
 
@@ -784,7 +784,7 @@ fun Episode.toDTO() = EpisodeDTO(
     isAutoDownloadEnabled = this.isAutoDownloadEnabled,
 
     tags = this.tags.toSet(),
-    marks = this.marks.toSet(),
+    marks = this.marks.map { it.toDTO() },
     clips = this.clips.toSet(),
     todos = this.todos.map { it.toDTO() },
 
@@ -810,7 +810,7 @@ fun Episode.toBasicDTO() = EpisodeDTO(
     viewCount = this.viewCount,
 
     tags = this.tags.toSet(),
-    marks = this.marks.toSet(),
+    marks = this.marks.map { it.toDTO() },
     clips = this.clips.toSet(),
     todos = this.todos.map { it.toDTO() },
 
@@ -847,7 +847,8 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
         it.isAutoDownloadEnabled = dto.isAutoDownloadEnabled
 
         it.tags = dto.tags.toRealmSet()
-        it.marks = dto.marks.toRealmSet()
+        it.marks.clear()
+        it.marks.addAll(dto.marks.map { it.toMark() })
         it.clips = dto.clips.toRealmSet()
         it.todos.clear()
         it.todos.addAll(dto.todos.map { td -> td.toTodo() })
@@ -884,7 +885,8 @@ fun EpisodeDTO.toEpisode(): Episode = Episode().apply {
     isAutoDownloadEnabled = dto.isAutoDownloadEnabled
 
     tags = dto.tags.toRealmSet()
-    marks = dto.marks.toRealmSet()
+    marks.clear()
+    marks.addAll(dto.marks.map { it.toMark() })
     clips = dto.clips.toRealmSet()
     todos.clear()
     todos.addAll(dto.todos.map { td -> td.toTodo() })

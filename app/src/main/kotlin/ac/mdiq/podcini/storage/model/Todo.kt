@@ -30,7 +30,6 @@ class Todo : EmbeddedRealmObject {
         if (id != other.id) return false
         if (completed != other.completed) return false
         if (dueTime != other.dueTime) return false
-//        if (title != other.title) return false
         if (note != other.note) return false
 
         return true
@@ -49,7 +48,6 @@ class Todo : EmbeddedRealmObject {
 @Serializable
 data class TodoDTO(
     val id: Long,
-//    val title: String = "",
     val note: String = "",
     val completed: Boolean = false,
     val dueTime: Long = 0L,
@@ -57,7 +55,6 @@ data class TodoDTO(
 
 fun Todo.toDTO() = TodoDTO(
     id = this.id,
-//    title = this.title,
     note = this.note,
     completed = this.completed,
     dueTime = this.dueTime
@@ -65,7 +62,6 @@ fun Todo.toDTO() = TodoDTO(
 
 fun TodoDTO.toTodo() = Todo().apply {
     id = this@toTodo.id
-//    title = this@toTodo.title
     note = this@toTodo.note
     completed = this@toTodo.completed
     dueTime = this@toTodo.dueTime

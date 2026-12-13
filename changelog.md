@@ -1,7 +1,15 @@
+# 12.26.0
+
+* fixed again crash when setting multiple feeds to auto-enqueue/download
+* in device transfer, tidied up sender/receiver dialogs
+* marks can now be added with note
+* in EpisodeDetails, click on mark timestamp seeks, on note opens mark edit dialog,
+* DB migration is performed on first launch
+
 # 12.25.0
 
 * when refresh in Library or FeedDetails, show action promptly
-* when using external apps are enabled:
+* when using external apps is enabled:
 	* MainActivity checks app locale, and if not in {en, en-US, en-GB}, prompt for setting
 	* when getting media from external apps, default preferred locales are set to {en, en-US, en-GB}
 	* when playing an external media, if preferred locale is not available, StreamChanger now allows to choose a locale

@@ -324,6 +324,7 @@
 
     <string name="comments">Comments</string>
     <string name="add_comments">Add comments</string>
+    <string name="add_note">Add note</string>
     <string name="add_todo">Add Todo</string>
 
     <string name="no_action_label">No action</string>

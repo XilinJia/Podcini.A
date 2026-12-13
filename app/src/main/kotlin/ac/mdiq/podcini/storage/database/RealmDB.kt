@@ -13,6 +13,7 @@ import ac.mdiq.podcini.storage.model.FacetsPrefs
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.FeedFunding
 import ac.mdiq.podcini.storage.model.Image
+import ac.mdiq.podcini.storage.model.Mark
 import ac.mdiq.podcini.storage.model.PAFeed
 import ac.mdiq.podcini.storage.model.PlayQueue
 import ac.mdiq.podcini.storage.model.QueueEntry
@@ -36,8 +37,10 @@ import io.github.xilinjia.krdb.RealmConfiguration
 import io.github.xilinjia.krdb.UpdatePolicy
 import io.github.xilinjia.krdb.dynamic.getNullableValue
 import io.github.xilinjia.krdb.dynamic.getValue
+import io.github.xilinjia.krdb.dynamic.getValueSet
 import io.github.xilinjia.krdb.ext.isManaged
 import io.github.xilinjia.krdb.ext.realmListOf
+import io.github.xilinjia.krdb.ext.toRealmList
 import io.github.xilinjia.krdb.types.EmbeddedRealmObject
 import io.github.xilinjia.krdb.types.RealmObject
 import io.github.xilinjia.krdb.types.TypedRealmObject
@@ -66,6 +69,7 @@ val config: RealmConfiguration by lazy {
         TranscriptMeta::class,
         CaptionCue::class,
         Todo::class,
+        Mark::class,
         Timer::class,
         PAFeed::class,
         AppAttribs::class,
@@ -74,7 +78,7 @@ val config: RealmConfiguration by lazy {
         FacetsPrefs::class,
         SleepPrefs::class,
         SyncPrefs::class,
-    )).name("Podcini.realm").schemaVersion(176)
+    )).name("Podcini.realm").schemaVersion(179)
         .migration({ mContext ->
             val oldRealm = mContext.oldRealm // old realm using the previous schema
             val newRealm = mContext.newRealm // new realm using the new schema
@@ -172,6 +176,7 @@ val config: RealmConfiguration by lazy {
                     fNew?.set("type", FeedType.YouTube.name)
                     migrationProg.value = "feeds ${++count}/${feeds.size}"
                 }
+                Log.d(TAG, "migrating DB below 168 complete")
             }
             if (oldRealm.schemaVersion() < 171) {
                 migrationStep.value = "migrating for 171"
@@ -188,6 +193,7 @@ val config: RealmConfiguration by lazy {
                     tNew?.set("note", "$title\n$note")
                     migrationProg.value = "feeds ${++count}/${todos.size}"
                 }
+                Log.d(TAG, "migrating DB below 171 complete")
             }
             if (oldRealm.schemaVersion() < 174) {
                 migrationStep.value = "migrating for 174"
@@ -206,7 +212,27 @@ val config: RealmConfiguration by lazy {
                     offset += episodes.size
                     migrationProg.value = "episodes $offset"
                 }
-                Log.d(TAG, "migrating DB below 163 complete")
+                Log.d(TAG, "migrating DB below 174 complete")
+            }
+            if (oldRealm.schemaVersion() < 177) {
+                migrationStep.value = "migrating for 177"
+                Log.d(TAG, "migrating DB from below 177")
+                var offset = 0
+                migrationProg.value = "episodes $offset"
+                while (true) {
+                    Log.d(TAG, "migrating episodes: $offset")
+                    val episodes = oldRealm.query("Episode").query("marks.@count > 0").find().drop(offset).take(1000)
+                    if (episodes.isEmpty()) break
+                    for (e in episodes) {
+                        val marks = e.getValueSet<Long>("marks").map { Mark(it) }.toRealmList()
+                        val id = e.getValue<Long>("id")
+                        val eNew = newRealm.query("Episode", "id == $id").first().find()
+                        eNew?.set("marks", marks)
+                    }
+                    offset += episodes.size
+                    migrationProg.value = "episodes $offset"
+                }
+                Log.d(TAG, "migrating DB below 177 complete")
             }
         })
         .compactOnLaunch()

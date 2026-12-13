@@ -100,8 +100,8 @@ fun monitorFeeds() {
     }
 }
 
-fun feedById(feedId: Long, copy: Boolean = false): Feed? {
-    val f = feedsMap[feedId]
+fun feedById(feedId: Long, force: Boolean = false, copy: Boolean = false): Feed? {
+    val f = if (force) realm.query(Feed::class).query("id == $feedId").first().find() else feedsMap[feedId]
     return if (f != null) {
         if (copy) realm.copyFromRealm(f) else f
     } else null
@@ -109,7 +109,7 @@ fun feedById(feedId: Long, copy: Boolean = false): Feed? {
 
 fun feedByIdentityOrID(feed: Feed, copy: Boolean = false): Feed? {
     Logd(TAG) { "feedByIdentityOrID isLocal: ${feed.isLocal} id: ${feed.id}" }
-    if (feed.id != 0L) return feedById(feed.id, copy)
+    if (feed.id != 0L) return feedById(feed.id, copy = copy)
     val feedIdv = feed.identifyingValue
     if (feed.isLocal) {
         val f = feedsMap.values.firstOrNull { it.identifyingValue == feedIdv && it.volumeId == feed.volumeId }
@@ -238,7 +238,7 @@ suspend fun addToFeed(episode: Episode, toFeed: Feed, log: ShareLog? = null) {
 suspend fun addRemoteToMiscSyndicate(episode: Episode) {
     suspend fun getMiscSyndicate(): Feed {
         val feedId: Long = 11
-        var feed = feedById(feedId, true)
+        var feed = feedById(feedId, copy = true)
         if (feed != null) return feed
         feed = createSynthetic(feedId, "Misc Syndicate")
         feed.type = FeedType.RSS.name

@@ -46,6 +46,7 @@ import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.Feed.Companion.DEFAULT_INTERVALS
 import ac.mdiq.podcini.storage.model.Feed.Companion.INTERVAL_UNITS
 import ac.mdiq.podcini.storage.model.Feed.Companion.intervalMillis
+import ac.mdiq.podcini.storage.model.Mark
 import ac.mdiq.podcini.storage.model.Timer
 import ac.mdiq.podcini.storage.model.Todo
 import ac.mdiq.podcini.storage.specs.EpisodeFilter
@@ -476,7 +477,7 @@ fun TranscriptOverlay(episode: Episode, player:  BasePlayer? = null, cueIndex: I
                                 }
                             }
                             upsert(episode) {
-                                it.marks.add(selList[0].startMs)
+                                it.marks.add(Mark(selList[0].startMs))
                                 it.addComment(commentText)
                             }
                         }
@@ -678,28 +679,50 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters
             Text(episode.comment, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp, bottom = 5.dp))
         }
         if (episode.marks.isNotEmpty()) {
-            var markToRemove by remember { mutableLongStateOf(0L) }
-            if (markToRemove != 0L) {
-                AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { markToRemove = 0L }, text = { Text(stringResource(R.string.ask_remove_mark, markToRemove)) }, confirmButton = {
+            var markToEdit by remember { mutableStateOf<Mark?>(null) }
+            if (markToEdit != null) {
+                CommonDialogWide(onDismiss = { markToEdit = null }) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        val noteState = rememberTextFieldState(initialText = markToEdit?.note ?: "")
+                        BasicTextField(state = noteState, textStyle = TextStyle(fontSize = 14.sp, color = textColor), lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8), modifier = Modifier.fillMaxWidth().trackAsTextField().padding(start = 10.dp, end = 10.dp, bottom = 10.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
+                        Button(onClick = {
+                            upsertBlkEmb(markToEdit!!) { it.note = noteState.text.toString() }
+                            markToEdit = null
+                        }) { Text(stringResource(R.string.confirm_label)) }
+                    }
+                }
+            }
+            var markToRemove by remember { mutableStateOf<Mark?>(null) }
+            if (markToRemove != null) {
+                AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { markToRemove = null }, text = { Text(stringResource(R.string.ask_remove_mark, markToRemove?.timestamp?:0L)) }, confirmButton = {
                     TextButton(onClick = {
-                        val m = markToRemove
-                        appIOScope.launch { upsert(episode) { it.marks.remove(m) } }
-                        markToRemove = 0L
+                        appIOScope.launch { upsert(episode) { it.marks.remove(markToRemove) } }
+                        markToRemove = null
                     }) { Text(stringResource(R.string.confirm_label)) }
-                }, dismissButton = { TextButton(onClick = { markToRemove = 0L }) { Text(stringResource(R.string.cancel_label)) } })
+                }, dismissButton = { TextButton(onClick = { markToRemove = null }) { Text(stringResource(R.string.cancel_label)) } })
             }
             Text(stringResource(R.string.marks), style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp))
-            FlowRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
-                episode.marks.forEach { mark ->
-                    FilterChip(label = { Text(durationStringShort(mark, false)) }, selected = false,
-                        onClick = {
-                            if (episode.id == theatres[0].mPlayerFlow.value?.curMediaFlow?.value?.id) {
-                                if (!theatres[0].mPlayerFlow.value!!.isPlaying) theatres[0].mPlayerFlow.value?.play()
-                                theatres[0].mPlayerFlow.value?.seekTo(mark.toInt())
-                            } else Logt(TAG, context.getString(R.string.play_mark_msg))
-                        },
-                        trailingIcon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.size(FilterChipDefaults.IconSize).padding(start = 3.dp).clickable { markToRemove = mark }) }
-                    )
+            Column(modifier = Modifier.padding(start = 20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val marks = remember(episode.marks) { episode.marks.sortedBy { it.timestamp } }
+                marks.forEach { mark ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = durationStringShort(mark.timestamp, false), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable {
+                            when (episode.id) {
+                                theatres[0].mPlayerFlow.value?.curMediaFlow?.value?.id -> {
+                                    if (!theatres[0].mPlayerFlow.value!!.isPlaying) theatres[0].mPlayerFlow.value?.play()
+                                    theatres[0].mPlayerFlow.value?.seekTo(mark.timestamp.toInt())
+                                }
+                                theatres[1].mPlayerFlow.value?.curMediaFlow?.value?.id -> {
+                                    if (!theatres[1].mPlayerFlow.value!!.isPlaying) theatres[1].mPlayerFlow.value?.play()
+                                    theatres[1].mPlayerFlow.value?.seekTo(mark.timestamp.toInt())
+                                }
+                                else -> Logt(TAG, context.getString(R.string.play_mark_msg))
+                            }
+                        })
+                        Text(text = mark.note.ifEmpty { stringResource(R.string.add_note) }, color = buttonColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 15.dp).clickable { markToEdit = mark })
+                        Spacer(Modifier.weight(1f))
+                        Icon(Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.padding(end = 15.dp).clickable { markToRemove = mark })
+                    }
                 }
             }
         }
@@ -1122,10 +1145,7 @@ fun EpisodeTimersDialog(episode: Episode, onDismiss: () -> Unit, cb: (Timer)->Un
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             for (timer in timers) {
                 Row {
-                    Text(fullDateTimeString(timer.triggerTime), color = buttonColor, modifier = Modifier.clickable {
-                        cb(timer)
-                        onDismiss()
-                    })
+                    Text(fullDateTimeString(timer.triggerTime), color = buttonColor, modifier = Modifier.clickable { cb(timer); onDismiss() })
                     Spacer(Modifier.width(100.dp))
                     Icon(imageVector = Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.clickable {
                         cancel(timer)
