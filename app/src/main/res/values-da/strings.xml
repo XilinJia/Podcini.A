@@ -70,7 +70,7 @@
     <string name="refresh_label">Opdater</string>
     <string name="new_synthetic_feed">Nyt syntetisk feed</string>
     <string name="toggle_grid_list">Skift gitterliste</string>
-    <string name="refreshing_label">Opdaterer</string>
+    <string name="refreshing">Opdaterer</string>
     <string name="clear_new_label">Ryd ny</string>
     <string name="reconcile_label">Rekoncil</string>
     <string name="chapters_label">Kapitler</string>

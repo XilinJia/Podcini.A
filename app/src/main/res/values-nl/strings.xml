@@ -71,7 +71,7 @@
     <string name="refresh_label">Verversen</string>
     <string name="new_synthetic_feed">Nieuwe synthetische feed</string>
     <string name="toggle_grid_list">Toggle rasterlijst</string>
-    <string name="refreshing_label">Verversen</string>
+    <string name="refreshing">Verversen</string>
     <string name="clear_new_label">Nieuwe wissen</string>
     <string name="reconcile_label">Afstemmen</string>
     <string name="chapters_label">Hoofdstukken</string>

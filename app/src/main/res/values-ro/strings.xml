@@ -71,7 +71,7 @@
     <string name="refresh_label">Reîncarcă</string>
     <string name="new_synthetic_feed">Flux sintetic nou</string>
     <string name="toggle_grid_list">Comutare listă grilă</string>
-    <string name="refreshing_label">Împrospătare</string>
+    <string name="refreshing">Împrospătare</string>
     <string name="clear_new_label">Curăță nou</string>
     <string name="reconcile_label">Reconciliere</string>
     <string name="chapters_label">Capitole</string>

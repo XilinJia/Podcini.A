@@ -71,7 +71,7 @@
     <string name="refresh_label">Uppdatera</string>
     <string name="new_synthetic_feed">Nytt syntetiskt flöde</string>
     <string name="toggle_grid_list">Växla rutnätslista</string>
-    <string name="refreshing_label">Uppdaterar</string>
+    <string name="refreshing">Uppdaterar</string>
     <string name="clear_new_label">Rensa ny</string>
     <string name="reconcile_label">Rekoncile</string>
     <string name="chapters_label">Kapitel</string>

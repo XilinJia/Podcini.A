@@ -71,7 +71,7 @@
     <string name="refresh_label">تحديث</string>
     <string name="new_synthetic_feed">تغذية اصطناعية جديدة</string>
     <string name="toggle_grid_list">تبديل قائمة الشبكة</string>
-    <string name="refreshing_label">التحديث</string>
+    <string name="refreshing">التحديث</string>
     <string name="clear_new_label">مسح جديد</string>
     <string name="reconcile_label">تفكيك</string>
     <string name="chapters_label">فصول</string>

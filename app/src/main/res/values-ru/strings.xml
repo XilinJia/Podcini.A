@@ -71,7 +71,7 @@
     <string name="refresh_label">Обновить</string>
     <string name="new_synthetic_feed">Новый синтетический канал</string>
     <string name="toggle_grid_list">Переключить список сетки</string>
-    <string name="refreshing_label">Обновление</string>
+    <string name="refreshing">Обновление</string>
     <string name="clear_new_label">Очистить новый</string>
     <string name="reconcile_label">Сверка</string>
     <string name="chapters_label">Главы</string>

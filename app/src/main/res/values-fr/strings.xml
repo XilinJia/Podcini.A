@@ -74,7 +74,7 @@
     <string name="refresh_label">Rafraîchir</string>
     <string name="new_synthetic_feed">Nouveau flux synthétique</string>
     <string name="toggle_grid_list">Activer/désactiver la liste des grilles</string>
-    <string name="refreshing_label">Actualisation en cours</string>
+    <string name="refreshing">Actualisation en cours</string>
     <string name="clear_new_label">Nettoyer les nouveaux</string>
     <string name="reconcile_label">Rapprocher</string>
     <string name="chapters_label">Chapitres</string>

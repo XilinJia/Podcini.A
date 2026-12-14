@@ -98,7 +98,7 @@
     <string name="clear_cache">Önbellekten temizle</string>
     <string name="new_synthetic_feed">Yeni sentetik besleme</string>
     <string name="toggle_grid_list">Izgara/liste geçişi</string>
-    <string name="refreshing_label">Yenileniyor</string>
+    <string name="refreshing">Yenileniyor</string>
     <string name="clear_new_label">Yeni\'yi temizle</string>
     <string name="reconcile_label">Uzlaştır</string>
     <string name="chapters_label">Bölümler</string>

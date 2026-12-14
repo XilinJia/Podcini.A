@@ -73,7 +73,7 @@
     <string name="refresh_label">Actualizar</string>
     <string name="new_synthetic_feed">Nuevo feed sintético</string>
     <string name="toggle_grid_list">Alternar lista de cuadrícula</string>
-    <string name="refreshing_label">Actualizando</string>
+    <string name="refreshing">Actualizando</string>
     <string name="clear_new_label">Borrar nuevo</string>
     <string name="reconcile_label">Reconocir</string>
     <string name="chapters_label">Capítulos</string>

@@ -71,7 +71,7 @@
     <string name="refresh_label">Оновити</string>
     <string name="new_synthetic_feed">Нова синтетична стрічка</string>
     <string name="toggle_grid_list">Відкрити або закрити список сітки</string>
-    <string name="refreshing_label">Оновлення</string>
+    <string name="refreshing">Оновлення</string>
     <string name="clear_new_label">Очистити новий</string>
     <string name="reconcile_label">Врегулювати</string>
     <string name="chapters_label">Глави</string>

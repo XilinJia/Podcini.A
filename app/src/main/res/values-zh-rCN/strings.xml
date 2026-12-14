@@ -84,7 +84,7 @@
     <string name="new_volume_label">新建卷</string>
     <string name="toggle_grid_list">切换网格列表</string>
     <string name="preparing">准备中</string>
-    <string name="refreshing_label">正在刷新</string>
+    <string name="refreshing">正在刷新</string>
     <string name="post_refreshing">帖子刷新</string>
     <string name="clear_new_label">清除新的</string>
     <string name="reconcile_label">调节器</string>

@@ -1859,8 +1859,10 @@ fun LibraryScreen() {
             refreshing = true
             confirm(title = context.getString(R.string.feed_refresh_title) + "?", message = "", confirmRes = R.string.confirm_label, cancelRes = R.string.cancel_label,
                 onConfirm = {
-                    if (vm.curVolume == null) checkAndScheduleUpdateTaskOnce(replace = true, force = true)
-                    else runOnce(vm.curVolume!!.allFeeds, doItWanyway = vm.curVolume!!.isNormal)
+                    if (vm.curVolume == null) {
+                        feedOperationText = getAppContext().getString(R.string.requesting)
+                        checkAndScheduleUpdateTaskOnce(replace = true, force = true)
+                    } else runOnce(vm.curVolume!!.allFeeds, doItWanyway = vm.curVolume!!.isNormal)
                 })
             refreshing = false
         }) {

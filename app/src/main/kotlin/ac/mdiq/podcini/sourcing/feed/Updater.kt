@@ -158,7 +158,7 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
 
     suspend fun refresh() {
         Logd(TAG) { "refresh feedsToUpdate: ${feedsToUpdate.size}" }
-        withContext(Dispatchers.Main) { feedOperationText = context.getString(R.string.refreshing_label) }
+        withContext(Dispatchers.Main) { feedOperationText = context.getString(R.string.refreshing) }
         if (Build.VERSION.SDK_INT >= 33 && ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             Loge(TAG, "refresh: require POST_NOTIFICATIONS permission")
             return
@@ -348,7 +348,7 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
                                 val numEpisodes = eList.size
                                 if (((!fullUpdate || feed.sortForTrim == EpisodeSortOrder.DATE_DESC) && feed.limitEpisodesCount in 1..<numEpisodes) || numEpisodes > EPISODES_LIMIT || eipcs.size < EPISODE_BATCH_SIZE) break
                                 Logd(TAG) { "Subscribing eList: ${eList.size}" }
-                                withContext(Dispatchers.Main) { feedOperationText = "${context.getString(R.string.refreshing_label)} ${eList.size}" }
+                                withContext(Dispatchers.Main) { feedOperationText = "${context.getString(R.string.refreshing)} ${eList.size}" }
                                 eipcs = client.withProvider { it.getEpisodes(EPISODE_BATCH_SIZE, if (fullUpdate) 0L else feed.lastUpdateTime) } ?: listOf()
                             }
                             feedIpc.episodes = eList
@@ -441,7 +441,7 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
                         if (newestDate <= episode.pubDate) episode.setPlayState(EpisodeState.NEW)
                         copyToRealm(episode)
                     }
-                    if (idx++ % 50 == 0) feedOperationText = "${getAppContext().getString(R.string.refreshing_label)} $idx/${newFeed.episodes.size}"
+                    if (idx++ % 50 == 0) feedOperationText = "${getAppContext().getString(R.string.refreshing)} $idx/${newFeed.episodes.size}"
                 }
             }
             downloadStatus?.addDetail("Added new episodes: $nNew")

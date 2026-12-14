@@ -71,7 +71,7 @@
     <string name="refresh_label">Ανανέωση</string>
     <string name="new_synthetic_feed">Νέα συνθετική τροφοδοσία</string>
     <string name="toggle_grid_list">Εναλλαγή λίστας πλέγματος</string>
-    <string name="refreshing_label">Ανανέωση</string>
+    <string name="refreshing">Ανανέωση</string>
     <string name="clear_new_label">Εκκαθάριση νέου</string>
     <string name="reconcile_label">Επανασύνδεση</string>
     <string name="chapters_label">Κεφάλαια</string>

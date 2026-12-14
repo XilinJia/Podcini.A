@@ -124,7 +124,8 @@
     <string name="new_volume_label">New volume</string>
     <string name="toggle_grid_list">Toggle grid list</string>
     <string name="preparing">Preparing</string>
-    <string name="refreshing_label">Refreshing</string>
+    <string name="requesting">Requesting</string>
+    <string name="refreshing">Refreshing</string>
     <string name="post_refreshing">Post refreshing</string>
     <string name="clear_new_label">Clear new</string>
     <string name="reconcile_label">Reconcile</string>
@@ -910,6 +911,7 @@
     <string name="due_time">Due time</string>
     <string name="notify">Notify</string>
 
+    <string name="show_details">Show details</string>
     <string name="show_done">Show done</string>
     <string name="show">Show</string>
 

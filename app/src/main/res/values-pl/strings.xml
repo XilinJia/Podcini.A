@@ -73,7 +73,7 @@
     <string name="refresh_label">Odśwież</string>
     <string name="new_synthetic_feed">Nowy syntetyczny kanał</string>
     <string name="toggle_grid_list">Przełącz listę siatki</string>
-    <string name="refreshing_label">Odświeżanie</string>
+    <string name="refreshing">Odświeżanie</string>
     <string name="clear_new_label">Wyczyść nowy</string>
     <string name="reconcile_label">Uzgodnij</string>
     <string name="chapters_label">Rozdziały</string>

@@ -71,7 +71,7 @@
     <string name="refresh_label">Päivitä</string>
     <string name="new_synthetic_feed">Uusi synteettinen rehu</string>
     <string name="toggle_grid_list">Vaihda ruudukon listaa</string>
-    <string name="refreshing_label">Päivitetään</string>
+    <string name="refreshing">Päivitetään</string>
     <string name="clear_new_label">Tyhjennä uusi</string>
     <string name="reconcile_label">Reconcile</string>
     <string name="chapters_label">Kappaleet</string>

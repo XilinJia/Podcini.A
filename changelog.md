@@ -1,3 +1,10 @@
+# 12.26.1
+
+* show refresh action promptly in Library
+* in EpisodeDetails
+	* marks has option to show details, default to only timestamps
+	* if some marks have notes, they are appended into Comments
+
 # 12.26.0
 
 * fixed again crash when setting multiple feeds to auto-enqueue/download

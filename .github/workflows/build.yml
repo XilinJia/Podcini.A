@@ -76,6 +76,7 @@ jobs:
           name: "Release ${{ github.ref_name }}"
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
+          append_body: true
           draft: false
           prerelease: false
         env:

@@ -73,7 +73,7 @@
     <string name="refresh_label">Aktualisieren</string>
     <string name="new_synthetic_feed">Neuer synthetischer Feed</string>
     <string name="toggle_grid_list">Rasterliste umschalten</string>
-    <string name="refreshing_label">Aktualisieren</string>
+    <string name="refreshing">Aktualisieren</string>
     <string name="clear_new_label">Neu löschen</string>
     <string name="reconcile_label">Abgleichen</string>
     <string name="chapters_label">Kapitel</string>

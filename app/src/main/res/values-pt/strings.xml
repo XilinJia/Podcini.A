@@ -73,7 +73,7 @@
     <string name="refresh_label">Recarregar</string>
     <string name="new_synthetic_feed">Nova alimentação sintética</string>
     <string name="toggle_grid_list">Alternar lista de grade</string>
-    <string name="refreshing_label">Atualizando</string>
+    <string name="refreshing">Atualizando</string>
     <string name="clear_new_label">Limpar novo</string>
     <string name="reconcile_label">Reconciliar</string>
     <string name="chapters_label">Capítulos</string>

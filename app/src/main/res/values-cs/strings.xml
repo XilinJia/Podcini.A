@@ -70,7 +70,7 @@
     <string name="refresh_label">Obnovit</string>
     <string name="new_synthetic_feed">Nové syntetické krmivo</string>
     <string name="toggle_grid_list">Přepnout seznam mřížek</string>
-    <string name="refreshing_label">Obnovuji</string>
+    <string name="refreshing">Obnovuji</string>
     <string name="clear_new_label">Vyčistit nový</string>
     <string name="reconcile_label">Vyrovnat</string>
     <string name="chapters_label">Kapitoly</string>

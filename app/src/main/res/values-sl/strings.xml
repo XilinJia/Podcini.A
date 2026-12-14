@@ -71,7 +71,7 @@
     <string name="refresh_label">Osveži</string>
     <string name="new_synthetic_feed">New synthetic feed</string>
     <string name="toggle_grid_list">Toggle grid list</string>
-    <string name="refreshing_label">Refreshing</string>
+    <string name="refreshing">Refreshing</string>
     <string name="clear_new_label">Clear new</string>
     <string name="reconcile_label">Reconcile</string>
     <string name="chapters_label">Poglavja</string>

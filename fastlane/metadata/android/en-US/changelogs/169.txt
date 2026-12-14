@@ -1,0 +1,4 @@
+* show refresh action promptly in Library
+* in EpisodeDetails
+	* marks has option to show details, default to only timestamps
+	* if some marks have notes, they are appended into Comments
