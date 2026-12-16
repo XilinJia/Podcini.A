@@ -11,6 +11,7 @@ import ac.mdiq.podcini.playback.BasePlayer
 import ac.mdiq.podcini.playback.PlaybackStarter
 import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.playback.theatres
+import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.DiscoveredReceiver
@@ -58,7 +59,7 @@ import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationStringAdapt
 import ac.mdiq.podcini.storage.utils.durationStringFull
 import ac.mdiq.podcini.storage.utils.durationStringShort
-import ac.mdiq.podcini.storage.utils.loadChapters
+import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.sync.SynchronizationSettings.isSyncProviderConnected
 import ac.mdiq.podcini.sync.model.EpisodeAction
@@ -519,7 +520,7 @@ fun TranscriptMeta(episode: Episode) {
 }
 
 @Composable
-fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters: Boolean = false) {
+fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
     val context by rememberUpdatedState(LocalContext.current)
     val activity = context.findActivity() ?: error("WebView requires an Activity context")
 
@@ -529,8 +530,6 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters
     var showTagsSettingDialog by remember { mutableStateOf(false) }
     var showTodoDialog by remember { mutableStateOf(false) }
     var onTodo by remember { mutableStateOf<Todo?>(null) }
-
-    LaunchedEffect(Unit) { if (fetchChapters) withContext(Dispatchers.IO) { loadChapters(episode, false) }}
 
     if (showEditComment) {
         val commentText = rememberTextFieldState(initialText = episode.compileCommentText())
@@ -549,31 +548,34 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters
     val playerLogs = remember(episode.id) { sessionLogs.filter { it.contains(episode.id.toString()) } }
     val dlLogs = remember(episode.id) { realm.query(DownloadResult::class).query("feedfileId == ${episode.id} AND feedfileType == ${RequestType.MEDIA.code}").sort("completionTime",  Sort.DESCENDING).find() }
 
+    LaunchedEffect(episode.id) { appIOScope.launch { loadChapters(episode, false) } }
+
     LaunchedEffect(episode.id) {
         Logd(TAG) { "LaunchedEffect(episode, episodeId)" }
-        suspend fun buildCleanedNotes(curItem: Episode, shownotesCleaner: ShownotesCleaner?): Pair<Episode, String?> {
-            var curItem_ = curItem
-            val url = curItem_.downloadUrl
+
+        val client = clientByEpisode(episode)
+        suspend fun buildCleanedNotes(shownotesCleaner: ShownotesCleaner?): Pair<Episode, String?> {
+            var item = episode
+            val url = item.downloadUrl
             var cleanedNotes: String? = null
-            val client = clientByEpisode(curItem_)
-            if (client != null && curItem_.description?.startsWith("Short:") == true) {
-                Logd(TAG) { "buildCleanedNotes getting extended description: ${curItem_.title}" }
+            if (client != null && (item.description?.startsWith("Short:") == true)) {
+                Logd(TAG) { "buildCleanedNotes getting extended description: ${item.title}" }
                 try {
                     val desc = client.withProvider { it.getEpisodeDescription(url) }
                     cleanedNotes = if (!desc.isNullOrBlank()) {
-                        curItem_ = upsert(curItem_) { it.description = desc }
-                        shownotesCleaner?.processShownotes(desc, curItem_.duration)
-                    } else shownotesCleaner?.processShownotes(curItem_.description ?: "", curItem_.duration)
+                        item = upsert(item) { it.description = desc }
+                        shownotesCleaner?.processShownotes(desc, item.duration)
+                    } else shownotesCleaner?.processShownotes(item.description ?: "", item.duration)
                 } catch (e: CancellationException) { Logd(TAG) { "StreamInfo error ${e.message}" }
                 } catch (e: Exception) { Loge(TAG, e, "StreamInfo error") }
-            } else cleanedNotes = shownotesCleaner?.processShownotes(curItem_.description ?: "", curItem_.duration)
-            return Pair(curItem_, cleanedNotes)
+            } else cleanedNotes = shownotesCleaner?.processShownotes(item.description ?: "", item.duration)
+            return Pair(item, cleanedNotes)
         }
         if (fetchWebdata) {
             webviewContent = webDataCache[episode.id]
             if (webviewContent == null) {
 //                Logd(TAG) { "description: ${episode.description}" }
-                val data = withContext(Dispatchers.IO) { buildCleanedNotes(episode, ShownotesCleaner()).second }
+                val data = withContext(Dispatchers.IO) { buildCleanedNotes(ShownotesCleaner()).second }
                 if (data != null) {
                     webviewContent = data
                     webDataCache.put(episode.id,  data)
@@ -613,6 +615,8 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters
             val prog = exportProg.substringAfter(": ").toIntOrNull() ?: 0
             if (prog in 1..<100) Text("Exporting $exportProg")
         }
+        if (episode.accessibility >= Accessibility.MEMBERSHIP.code) Text(stringResource(R.string.accessibility) + ": " + Accessibility.fromCode(episode.accessibility).name, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp))
+
         if (episode.lastPlayedTime > 0L) {
             val playTimeText = remember(episode.lastPlayedTime) { formatDateTimeFlex(episode.lastPlayedTime) }
             Text(stringResource(R.string.last_played_date) + ": " + playTimeText, color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp))
@@ -801,7 +805,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true, fetchChapters
             }
             Text(stringResource(R.string.related), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 10.dp, bottom = 10.dp).clickable { showRelated = true })
         }
-        if (episode.chapters.isEmpty() && !episode.podcastIndexChapterUrl.isNullOrBlank()) Text(stringResource(id = R.string.download_chapters), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable(onClick = { appIOScope.launch { loadChapters(episode = episode, false) } }))
+        if (episode.chapters.isEmpty() && (!episode.podcastIndexChapterUrl.isNullOrBlank() || !episode.downloadUrl.isNullOrBlank())) Text(stringResource(id = R.string.download_chapters), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable(onClick = { appIOScope.launch { loadChapters(episode = episode, false) } }))
         if (episode.chapters.isNotEmpty()) {
             val chapters = remember { episode.chapters }
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {

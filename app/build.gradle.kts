@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 169
-        versionName = "12.26.1"
+        versionCode = 170
+        versionName = "12.27.0"
 
         ndkVersion = "30.0.16248370"
 
@@ -255,7 +255,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.9.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-    implementation("com.github.XilinJia:PodciniLib:1.1.10")
+    implementation("com.github.XilinJia:PodciniLib:1.2.0")
     implementation("io.github.xilinjia.krdb:library-base:${project.property("krdb_version")}")
 
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")

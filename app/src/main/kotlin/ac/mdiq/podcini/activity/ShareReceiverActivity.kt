@@ -4,7 +4,7 @@ import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.config.AppConfig.initialize
 import ac.mdiq.podcini.sourcing.AppGatewayRegistry
-import ac.mdiq.podcini.sourcing.handleShared
+import ac.mdiq.podcini.utils.handleShared
 import ac.mdiq.podcini.storage.database.addToFeed
 
 import ac.mdiq.podcini.storage.database.upsert

@@ -6,7 +6,7 @@ import ac.mdiq.podcini.activity.MainActivity
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.download.RequestType
 import ac.mdiq.podcini.sourcing.feed.Updater
-import ac.mdiq.podcini.sourcing.handleShared
+import ac.mdiq.podcini.utils.handleShared
 import ac.mdiq.podcini.storage.database.addToFeed
 import ac.mdiq.podcini.storage.database.feedsMap
 import ac.mdiq.podcini.storage.database.realm

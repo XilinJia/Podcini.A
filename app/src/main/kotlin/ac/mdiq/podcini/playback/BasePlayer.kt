@@ -11,8 +11,8 @@ import ac.mdiq.podcini.playback.PlaybackService.Companion.serviceIOScope
 import ac.mdiq.podcini.playback.SleepManager.Companion.setIfAutoEnable
 import ac.mdiq.podcini.playback.SleepManager.Companion.sleepManager
 import ac.mdiq.podcini.shared.nowInMillis
-import ac.mdiq.podcini.sourcing.StreamsManager
 import ac.mdiq.podcini.sourcing.SourceGatewayClient
+import ac.mdiq.podcini.sourcing.StreamsManager
 import ac.mdiq.podcini.storage.database.allowForAutoDelete
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.checkAndMarkDuplicates
@@ -24,7 +24,6 @@ import ac.mdiq.podcini.storage.database.feedsMap
 import ac.mdiq.podcini.storage.database.queuesLive
 import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.removeFromAllQueues
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.CurrentState
@@ -37,7 +36,6 @@ import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.MediaType
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.specs.VideoMode
-import ac.mdiq.podcini.storage.utils.loadChapters
 import ac.mdiq.podcini.sync.queue.SynchronizationQueueSink
 import ac.mdiq.podcini.utils.FlowEvent
 import ac.mdiq.podcini.utils.Logd
@@ -240,7 +238,7 @@ abstract class BasePlayer {
             isInitialized -> saveCurState(media, newStatus)
             isPrepared -> {
                 saveCurState(media, newStatus)
-                if (media != null) appIOScope.launch { try { loadChapters(media, false) } catch (e: Throwable) { LogsFor(TAG, media.id, e, "Error loading chapters for: ${media.title}") } }
+//                if (media != null) appIOScope.launch { try { loadChapters(media, false) } catch (e: Throwable) { LogsFor(TAG, media.id, e, "Error loading chapters for: ${media.title}") } }
             }
             isPaused -> saveCurState(status_ = newStatus)
             isStopped -> pause(reprepare = false)
@@ -740,7 +738,7 @@ abstract class BasePlayer {
                     val isDeletable = (!appPrefsFlow!!.value.favoriteKeepsEpisode || (item.rating < Rating.GOOD.code && item.playState != EpisodeState.AGAIN.code && item.playState != EpisodeState.FOREVER.code))
                     if (shouldAutoDelete && isDeletable) item = deleteMedia(item)
                 }
-                if (appPrefsFlow!!.value.deleteRemovesFromQueue || appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item))
+                if (appPrefsFlow!!.value.deleteRemovesFromQueue || appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
             }
         }
     }

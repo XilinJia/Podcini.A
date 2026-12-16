@@ -1,15 +1,20 @@
-package ac.mdiq.podcini.storage.utils
+package ac.mdiq.podcini.sourcing
 
 import ac.mdiq.podcini.shared.PodciniHttpClient.documentKtor
 import ac.mdiq.podcini.shared.PodciniHttpClient.mediaKtor
-import ac.mdiq.podcini.storage.database.canCheckMediaSize
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Chapter
 import ac.mdiq.podcini.storage.model.Episode
+import ac.mdiq.podcini.storage.model.toChapter
 import ac.mdiq.podcini.storage.parser.FrameHeader
 import ac.mdiq.podcini.storage.parser.ID3Reader
 import ac.mdiq.podcini.storage.parser.VorbisCommentReader
 import ac.mdiq.podcini.storage.parser.VorbisCommentReaderException
+import ac.mdiq.podcini.storage.utils.CountingSource
+import ac.mdiq.podcini.storage.utils.MediaFormat
+import ac.mdiq.podcini.storage.utils.fs
+import ac.mdiq.podcini.storage.utils.peekFileFormat
+import ac.mdiq.podcini.storage.utils.toUF
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logs
@@ -42,12 +47,14 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "ChapterUtils"
 
-suspend fun fetchChapters(episode: Episode): List<Chapter> {
-    if (!canCheckMediaSize(episode)) return listOf()
+suspend fun fetchChapters(episode: Episode, merge: Boolean = true): List<Chapter> {
+    val client = clientByEpisode(episode)
+    if (client != null) return client.withProvider {p-> p.getChapters(episode.downloadUrl).map { it.toChapter() } } ?: listOf()
+
     Logd(TAG) { "fetchChapters for ${episode.title}" }
     var chaptersFromDatabase: List<Chapter>? = null
-    var chaptersFromPodcastIndex: List<Chapter>? = null
     if (episode.chapters.isNotEmpty()) chaptersFromDatabase = episode.chapters
+    var chaptersFromPodcastIndex: List<Chapter>? = null
     if (!episode.podcastIndexChapterUrl.isNullOrEmpty()) {
         fun parse(jsonStr: String): List<Chapter> {
             try {
@@ -69,22 +76,20 @@ suspend fun fetchChapters(episode: Episode): List<Chapter> {
         chaptersFromPodcastIndex = try {
             val url = episode.podcastIndexChapterUrl!!
             Logd(TAG) { "fetchChapters fetching from url: $url" }
-            val response = documentKtor.get(url) {
-                userAgent(PODCINI_USER_AGENT)
-//                header(HttpHeaders.CacheControl, null)
-            }
+            val response = documentKtor.get(url) { userAgent(PODCINI_USER_AGENT) }
             if (response.status.isSuccess()) parse(response.bodyAsText()) else listOf()
         } catch (e: Exception) {
             Logs(TAG, e, "Error getting chapters from url for ${episode.title}")
             listOf()
         }
     }
+    if (!merge) return chaptersFromPodcastIndex ?: listOf()
+
     return if (chaptersFromPodcastIndex.isNullOrEmpty()) mergeChapters(chaptersFromDatabase, loadChaptersFromMedia(episode)) ?: listOf()
     else mergeChapters(chaptersFromDatabase, chaptersFromPodcastIndex) ?: listOf()
 }
 
 suspend fun loadChapters(episode: Episode, forceReload: Boolean) {
-    if (!canCheckMediaSize(episode)) return
     Logd(TAG) { "loadChapters chaptersLoaded: ${episode.chaptersLoaded} forceReload: $forceReload" }
     if (episode.chaptersLoaded && !forceReload) return
     val chapters = fetchChapters(episode)
@@ -366,7 +371,7 @@ class VorbisCommentChapterReader(source: CountingSource) : VorbisCommentReader(s
     }
 }
 
-suspend fun loadChaptersFromMedia(episode: Episode): List<Chapter> {
+private suspend fun loadChaptersFromMedia(episode: Episode): List<Chapter> {
     val tempPath = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "stream_buffer.tmp"
     val fileUrl = episode.fileUrl
     val streamurl = episode.downloadUrl

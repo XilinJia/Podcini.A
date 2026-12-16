@@ -1,3 +1,18 @@
+# 12.27.0
+
+* added chapters for episodes from external apps
+* chapters are obtained when opening EpisodeInfo or PlayerDetailed
+* stop fetching chapters when start playing a media
+* added accessibility in episodes from external apps
+* accessibility is obtained during feed updates
+* in episodes lists and EpisodeInfo, accessibiliity is shown if Member or Paid
+* when streaming a Member or Paid, pop up confirmation
+* chapters and accessibility are included in transfering to other devices
+* PodciniLib upped to 1.2.0, external apps (if used) need to be updated for compatibility
+* in PlayQueue setting, added "Keep in queue after playback", when set, media is not removed from the queue after playback
+* in PlayerUI, ensure to fallback to feed image first
+* some code refactoring
+
 # 12.26.1
 
 * show refresh action promptly in Library

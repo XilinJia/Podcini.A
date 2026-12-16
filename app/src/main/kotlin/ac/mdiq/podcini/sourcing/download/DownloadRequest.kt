@@ -15,7 +15,7 @@ import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.specs.VideoMode
 import ac.mdiq.podcini.storage.utils.cacheDir
 import ac.mdiq.podcini.storage.utils.div
-import ac.mdiq.podcini.storage.utils.fetchChapters
+import ac.mdiq.podcini.sourcing.fetchChapters
 import ac.mdiq.podcini.storage.utils.parent
 import ac.mdiq.podcini.storage.utils.toUF
 import ac.mdiq.podcini.sync.SynchronizationSettings.isSyncProviderConnected

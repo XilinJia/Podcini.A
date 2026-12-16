@@ -39,6 +39,8 @@ class PlayQueue : RealmObject {
     var updated: Long = nowInMillis()
         private set
 
+    var keepInQueueAfterPlay: Boolean = false
+
     var enqueueLocation: Int = EnqueueLocation.BACK.code
 
     var launchAutoEQDlWhenEmpty: Boolean = true     // this means to auto-download, enqueue is done anyway
@@ -133,10 +135,10 @@ class PlayQueue : RealmObject {
         if (javaClass != other?.javaClass) return false
 
         other as PlayQueue
-
         if (id != other.id) return false
         if (playInSequence != other.playInSequence) return false
         if (updated != other.updated) return false
+        if (keepInQueueAfterPlay != other.keepInQueueAfterPlay) return false
         if (enqueueLocation != other.enqueueLocation) return false
         if (launchAutoEQDlWhenEmpty != other.launchAutoEQDlWhenEmpty) return false
         if (autoDownloadEpisodes != other.autoDownloadEpisodes) return false
@@ -148,7 +150,6 @@ class PlayQueue : RealmObject {
         if (name != other.name) return false
         if (identity != other.identity) return false
         if (idsBinList.size != other.idsBinList.size) return false
-
         return true
     }
 
@@ -156,6 +157,7 @@ class PlayQueue : RealmObject {
         var result = id.hashCode()
         result = 31 * result + playInSequence.hashCode()
         result = 31 * result + updated.hashCode()
+        result = 31 * result + keepInQueueAfterPlay.hashCode()
         result = 31 * result + enqueueLocation
         result = 31 * result + launchAutoEQDlWhenEmpty.hashCode()
         result = 31 * result + autoDownloadEpisodes.hashCode()

@@ -222,11 +222,13 @@ suspend fun smartRemoveFromQueues(item_: Episode, queues_: List<PlayQueue> = lis
     }
 }
 
-suspend fun removeFromAllQueues(episodes: Collection<Episode>, playState: EpisodeState? = null) {
+suspend fun removeFromAllQueues(episodes: Collection<Episode>, playState: EpisodeState? = null, exceptActQueue: Boolean = false) {
     Logd(TAG) { "removeFromAllQueuesSync called " }
     for (q in queuesLive) {
         if (q.id != actQueueFlow.value.id) removeFromQueue(q, episodes, playState)
     }
+    if (exceptActQueue) return
+
     //        ensure actQueueFlow.value is last updated
     val qes = actQueueFlow.value.entries
     val curMediaId0 = theatres[0].mPlayerFlow.value?.curMediaFlow?.value?.id

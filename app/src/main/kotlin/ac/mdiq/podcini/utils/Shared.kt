@@ -1,17 +1,17 @@
-package ac.mdiq.podcini.sourcing
+package ac.mdiq.podcini.utils
 
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.activity.MainActivity
 import ac.mdiq.podcini.activity.MainActivity.Extras
+import ac.mdiq.podcini.sourcing.AppGatewayRegistry
+import ac.mdiq.podcini.sourcing.sourceClients
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.ShareLog
 import ac.mdiq.podcini.storage.model.toEpisode
-import ac.mdiq.podcini.utils.Logd
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import kotlinx.coroutines.delay

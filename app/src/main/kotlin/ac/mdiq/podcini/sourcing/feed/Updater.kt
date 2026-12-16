@@ -11,6 +11,7 @@ import ac.mdiq.podcini.shared.EpisodeIPC
 import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.EPISODE_BATCH_SIZE
+import ac.mdiq.podcini.sourcing.SourceGatewayClient
 import ac.mdiq.podcini.sourcing.download.DownloadError
 import ac.mdiq.podcini.sourcing.download.DownloadRequest
 import ac.mdiq.podcini.sourcing.download.Downloader
@@ -80,6 +81,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import org.xml.sax.SAXException
 import javax.xml.parsers.ParserConfigurationException
+import kotlin.collections.get
 
 class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAnyway: Boolean = false, val removeUnlisted: Boolean = false) {
     private val context = getAppContext()
@@ -390,6 +392,13 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
     companion object {
         private const val TAG = "Updater"
 
+        private fun fillExtras(episode: Episode, feed: Feed, client: SourceGatewayClient?) {
+            episode.feedId = feed.id
+            if (appPrefsFlow!!.value.fetchmediaSizes && !feed.isLocal && !feed.prefStreamOverDownload && canCheckMediaSize(episode)) runBlocking { episode.fetchMediaSize(false) }
+            if (!feed.hasVideoMedia && episode.mediaType == MediaType.VIDEO) feed.hasVideoMedia = true
+            Logd(TAG) { "fillExtras chapters: ${episode.chapters.size} accessibility: ${episode.accessibility} episode: ${episode.title}"}
+        }
+
         suspend fun updateFeedFull(newFeed: Feed, removeUnlistedItems: Boolean = false, overwriteStates: Boolean = false, downloadStatus: DownloadResult? = null) {
             Logd(TAG) { "updateFeedFull feed: ${newFeed.title}" }
             //        showStackTrace()
@@ -419,6 +428,7 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
             var nUpdated = 0
             var idx = 0
             val newestDate = realm.query(Episode::class).query("feedId == ${savedFeed.id} SORT (pubDate DESC)").first().find()?.pubDate ?: 0L
+            val client = if (savedFeed.type != null) typeClientMap[savedFeed.type] else null
             realm.write {
                 for (episode in newFeed.episodes) {
                     val existings = guessDuplicates(episode, savedFeed)
@@ -430,14 +440,13 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
                         }
                         if (!newFeed.isLocal) existings[0].identifier = episode.identifier
                         existings[0].updateFromOther(episode, includeState = overwriteStates, includeDuration = existings[0].playState < EpisodeState.PROGRESS.code)
+                        fillExtras(existings[0], savedFeed, client)
                         if (!newFeed.isLocal && isSyncProviderConnected && existings[0].isPlayed()) enqueueSyncEpisodeDuration(existings[0])
                         nUpdated++
                     } else {
                         nNew++
                         episode.id = idLong++
-                        episode.feedId = savedFeed.id
-                        if (appPrefsFlow!!.value.fetchmediaSizes && !savedFeed.isLocal && !savedFeed.prefStreamOverDownload && canCheckMediaSize(episode)) runBlocking { episode.fetchMediaSize(false) }
-                        if (!savedFeed.hasVideoMedia && episode.mediaType == MediaType.VIDEO) savedFeed.hasVideoMedia = true
+                        fillExtras(episode, savedFeed, client)
                         if (newestDate <= episode.pubDate) episode.setPlayState(EpisodeState.NEW)
                         copyToRealm(episode)
                     }
@@ -500,11 +509,14 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
                 }
             }
             val recents = realm.query(Episode::class).query("feedId == ${savedFeed.id} SORT (pubDate DESC) LIMIT(5)").find()
+            val recentUrls = recents.map { it.downloadUrl}
+            val recentTitles = recents.map { it.title }
             val newestDate = if (recents.isNotEmpty()) recents[0].pubDate else savedFeed.lastUpdateTime
             var idLong = getEntityId()
             Logd(TAG) { "updateFeedSimple building savedFeedAssistant" }
 
             var nNew = 0
+            val client = if (savedFeed.type != null) typeClientMap[savedFeed.type] else null
             // Look for new or updated Items
             for (idx in newFeed.episodes.indices) {
                 var episode = newFeed.episodes[idx]
@@ -514,13 +526,11 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
                     downloadStatus?.addDetail("new episode duration less than 1 second, ignored: ${episode.title}")
                     continue
                 }
-                if (episode.pubDate <= newestDate || episode.downloadUrl in recents.map { it.downloadUrl} || episode.title in recents.map { it.title }) continue
+                if (episode.pubDate <= newestDate || episode.downloadUrl in recentUrls || episode.title in recentTitles) continue
                 nNew++
                 Logd(TAG) { "Found new episode: ${episode.title}" }
                 episode.id = idLong++
-                episode.feedId = savedFeed.id
-                if (appPrefsFlow!!.value.fetchmediaSizes && !savedFeed.isLocal && !savedFeed.prefStreamOverDownload && canCheckMediaSize(episode)) episode.fetchMediaSize(persist = false)
-                if (!savedFeed.hasVideoMedia && episode.mediaType == MediaType.VIDEO) savedFeed.hasVideoMedia = true
+                fillExtras(episode, savedFeed, client)
                 Logd(TAG) { "Marking episode published on ${episode.pubDate} new, prior most recent date = $newestDate" }
                 episode = upsert(episode) { it.setPlayState(EpisodeState.NEW) }
             }

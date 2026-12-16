@@ -586,6 +586,10 @@ fun QueuesScreen(id: Long = -1L) {
                 appIOScope.launch { upsert(curQueue) { it.playInSequence = v } }
             }
 
+            TitleSummarySwitchRow(R.string.pref_keep_in_queue, R.string.pref_keep_in_queue_sum, curQueue.keepInQueueAfterPlay) { v ->
+                appIOScope.launch { upsert(curQueue) { it.keepInQueueAfterPlay = v } }
+            }
+
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.bin_limit) + ": ${curQueue.binLimit}", style = CustomTextStyles.titleCustom, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))

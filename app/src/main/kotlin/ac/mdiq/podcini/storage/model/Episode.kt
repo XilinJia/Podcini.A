@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.storage.model
 
+import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.shared.EpisodeIPC
 import ac.mdiq.podcini.shared.PodciniHttpClient.documentKtor
 import ac.mdiq.podcini.shared.PodciniHttpClient.mediaKtor
@@ -29,12 +30,12 @@ import ac.mdiq.podcini.storage.utils.parseTextCaptions
 import ac.mdiq.podcini.storage.utils.parseWebVtt
 import ac.mdiq.podcini.storage.utils.toSafeUri
 import ac.mdiq.podcini.storage.utils.toUF
+import ac.mdiq.podcini.utils.BROWSER_USER_AGENT
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.LogsFor
 import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils.isImageDownloadAllowed
-import ac.mdiq.podcini.utils.BROWSER_USER_AGENT
 import ac.mdiq.podcini.utils.PODCINI_USER_AGENT
 import ac.mdiq.podcini.utils.fullDateTimeString
 import io.github.xilinjia.krdb.ext.realmListOf
@@ -87,6 +88,8 @@ class Episode : RealmObject {
     var identifier: String? = null
 
     var title: String? = null
+
+    var accessibility: Int = Accessibility.UNKNOWN.code
 
     var shortDescription: String? = null
 
@@ -294,6 +297,7 @@ class Episode : RealmObject {
             chapters.clear()
             chapters.addAll(other.chapters)
         }
+        this.accessibility = other.accessibility
         if (other.podcastIndexChapterUrl != null) podcastIndexChapterUrl = other.podcastIndexChapterUrl
         if (other.viewCount > 0) viewCount = other.viewCount
         if (other.likeCount > 0) likeCount = other.likeCount
@@ -606,6 +610,7 @@ class Episode : RealmObject {
         if (trackNumber != other.trackNumber) return false
         if (feedId != other.feedId) return false
         if (images.size != other.images.size) return false
+        if (accessibility != other.accessibility) return false
         if (playState != other.playState) return false
         if (playStateSetTime != other.playStateSetTime) return false
         if (isAutoDownloadEnabled != other.isAutoDownloadEnabled) return false
@@ -658,6 +663,7 @@ class Episode : RealmObject {
         result = 31 * result + feedId.hashCode()
         result = 31 * result + images.size
         result = 31 * result + playState
+        result = 31 * result + accessibility
         result = 31 * result + playStateSetTime.hashCode()
         result = 31 * result + isAutoDownloadEnabled.hashCode()
         result = 31 * result + chaptersLoaded.hashCode()
@@ -732,6 +738,8 @@ data class EpisodeDTO(
     val pubDate: Long = 0,
     val imageUrl: String? = null,
 
+    var chapters: List<ChapterDTO> = listOf(),
+
     val duration: Int = 0,
     val position: Int = 0,
 
@@ -758,7 +766,9 @@ data class EpisodeDTO(
 
     val lastPlayedTime: Long = 0,
     val repeatTime: Long = 0L,
-    )
+
+    var accessibility: Int = 0
+)
 
 fun Episode.toDTO() = EpisodeDTO(
     id = this.id,
@@ -771,6 +781,9 @@ fun Episode.toDTO() = EpisodeDTO(
     link = this.link,
     pubDate = this.pubDate,
     imageUrl = this.images.firstOrNull()?.href,
+
+    chapters = this.chapters.map { it.toDTO() },
+
     duration = this.duration,
     position = this.position,
 
@@ -794,6 +807,8 @@ fun Episode.toDTO() = EpisodeDTO(
     commentTime = this.commentTime,
     lastPlayedTime = this.lastPlayedTime,
     repeatTime = this.repeatTime,
+
+    accessibility = this.accessibility
 )
 
 fun Episode.toBasicDTO() = EpisodeDTO(
@@ -806,6 +821,9 @@ fun Episode.toBasicDTO() = EpisodeDTO(
     link = this.link,
     pubDate = this.pubDate,
     imageUrl = this.images.firstOrNull()?.href,
+
+    chapters = this.chapters.map { it.toDTO() },
+
     duration = this.duration,
     viewCount = this.viewCount,
 
@@ -818,6 +836,8 @@ fun Episode.toBasicDTO() = EpisodeDTO(
     ratingTime = this.ratingTime,
     comment = this.comment,
     commentTime = this.commentTime,
+
+    accessibility = this.accessibility
 )
 
 fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
@@ -835,6 +855,9 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
         if (it.link == null) it.link = dto.link
         if (it.pubDate == 0L) it.pubDate = dto.pubDate
         if (it.images.isEmpty() && !dto.imageUrl.isNullOrBlank()) it.addImage(Image(dto.imageUrl))
+
+        it.chapters = dto.chapters.map {c-> c.toChapter() }.toRealmList()
+
         if (it.duration == 0) it.duration = dto.duration
 
         it.position = dto.position
@@ -848,7 +871,7 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
 
         it.tags = dto.tags.toRealmSet()
         it.marks.clear()
-        it.marks.addAll(dto.marks.map { it.toMark() })
+        it.marks.addAll(dto.marks.map { m-> m.toMark() })
         it.clips = dto.clips.toRealmSet()
         it.todos.clear()
         it.todos.addAll(dto.todos.map { td -> td.toTodo() })
@@ -857,6 +880,8 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
         if (dto.commentTime > 0L || dto.comment.isNotBlank()) it.addComment(dto.comment, addition = false, setTime = dto.commentTime)
         it.lastPlayedTime = dto.lastPlayedTime
         it.repeatTime = dto.repeatTime
+
+        it.accessibility = dto.accessibility
     }
 }
 
@@ -873,6 +898,9 @@ fun EpisodeDTO.toEpisode(): Episode = Episode().apply {
     if (link == null) link = dto.link
     if (pubDate == 0L) pubDate = dto.pubDate
     if (images.isEmpty() && !dto.imageUrl.isNullOrBlank()) addImage(Image(dto.imageUrl))
+
+    chapters = dto.chapters.map {c-> c.toChapter() }.toRealmList()
+
     if (duration == 0) duration = dto.duration
 
     position = dto.position
@@ -895,6 +923,8 @@ fun EpisodeDTO.toEpisode(): Episode = Episode().apply {
     if (dto.commentTime > 0L || dto.comment.isNotBlank()) addComment(dto.comment, addition = false, setTime = dto.commentTime)
     lastPlayedTime = dto.lastPlayedTime
     repeatTime = dto.repeatTime
+
+    accessibility = dto.accessibility
 }
 
 fun EpisodeIPC.toEpisode(): Episode {
@@ -913,6 +943,8 @@ fun EpisodeIPC.toEpisode(): Episode {
     episode.likeCount = this.likeCount
     episode.mimeType = this.mimeType
     episode.duration = this.duration
+    episode.chapters = this.chapters.map { it.toChapter() }.toRealmList()
+    episode.accessibility = this.accessibility
     return episode
 }
 

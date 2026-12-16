@@ -4,6 +4,7 @@ import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.playback.actQueueFlow
 import ac.mdiq.podcini.playback.theatres
+import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.shared.getEntityId
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.clientByEpisode
@@ -411,6 +412,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                         if (episode.chapters.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.baseline_list_alt_24), tint = buttonColor, contentDescription = "chapters", modifier = Modifier.size(16.dp))
                                         if (episode.transcriptMetas.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_closed_caption_24), tint = buttonColor, contentDescription = "transcripts", modifier = Modifier.size(16.dp))
                                         if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), tint = buttonColor, contentDescription = "captions", modifier = Modifier.size(16.dp))
+                                        if (episode.accessibility >= Accessibility.MEMBERSHIP.code) Icon(imageVector = ImageVector.vectorResource(R.drawable.paid_24px), tint = Color.Red, contentDescription = "accessibility", modifier = Modifier.size(16.dp))
                                         val dateSizeText = remember(episode.id, episode.duration, episode.size) {
                                             " · " + formatDateTimeFlex(episode.pubDate) + " · " + durationStringFull(episode.duration) +
                                                     (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") +

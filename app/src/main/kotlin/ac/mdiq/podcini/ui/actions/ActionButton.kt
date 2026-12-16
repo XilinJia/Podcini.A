@@ -18,6 +18,7 @@ import ac.mdiq.podcini.playback.activeTheatresCount
 import ac.mdiq.podcini.playback.isCurMedia
 import ac.mdiq.podcini.playback.isPlaying
 import ac.mdiq.podcini.playback.theatres
+import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.sourcing.StreamsManager
 import ac.mdiq.podcini.sourcing.clientByEpisode
 import ac.mdiq.podcini.sourcing.download.DownloadRequest.Companion.requestFor
@@ -124,13 +125,18 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
             }
             return false
         }
-        fun askToStream(stream: ()->Unit) {
+        fun checkAccessibility(stream: ()->Unit) {
+            if (item.accessibility >= Accessibility.MEMBERSHIP.code) {
+                confirm(title = context.getString(R.string.accessibility), message = context.getString(R.string.confirm_accessibility_Stream, Accessibility.fromCode(item.accessibility).name),
+                    confirmRes = R.string.OK, cancelRes = R.string.cancel_label,
+                    onConfirm = { stream() })
+            } else stream()
+        }
+
+        fun checkStreamPermission(stream: ()->Unit) {
             if (!NetworkUtils.isStreamingAllowed) {
-                confirm(title = context.getString(R.string.stream_label),
-                    message = context.getString(R.string.confirm_mobile_streaming_notification_message),
-                    confirmRes = R.string.confirm_mobile_streaming_button_always,
-                    cancelRes = R.string.cancel_label,
-                    neutralRes = R.string.confirm_mobile_streaming_button_once,
+                confirm(title = context.getString(R.string.stream_label), message = context.getString(R.string.confirm_mobile_streaming_notification_message),
+                    confirmRes = R.string.confirm_mobile_streaming_button_always, cancelRes = R.string.cancel_label, neutralRes = R.string.confirm_mobile_streaming_button_once,
                     onConfirm = {
                         NetworkUtils.mobileAllowStreaming = true
                         stream()
@@ -218,31 +224,37 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
             }
             ButtonTypes.STREAM -> {
                 //        Logd("StreamActionButton") { "item.feed: ${item.feedId}" }
-                askToStream {
-                    if (activeTheatresCount.value == 1) {
-                        PlaybackStarter(item).shouldStreamThisTime(true).start(0)
-                    } else askForPlayer { i-> PlaybackStarter(item).shouldStreamThisTime(true).start(i) }
+                checkAccessibility {
+                    checkStreamPermission {
+                        if (activeTheatresCount.value == 1) {
+                            PlaybackStarter(item).shouldStreamThisTime(true).start(0)
+                        } else askForPlayer { i -> PlaybackStarter(item).shouldStreamThisTime(true).start(i) }
+                    }
                 }
             }
             ButtonTypes.STREAM_REPEAT -> {
                 //        Logd("StreamActionButton") { "item.feed: ${item.feedId}" }
-                askToStream {
-                    if (activeTheatresCount.value == 1) {
-                        PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(0)
-                        actQueueFlow.value = tmpQueue()
-                    } else askForPlayer { i->
-                        PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(i)
-                        actQueueFlow.value = tmpQueue()
+                checkAccessibility {
+                    checkStreamPermission {
+                        if (activeTheatresCount.value == 1) {
+                            PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(0)
+                            actQueueFlow.value = tmpQueue()
+                        } else askForPlayer { i ->
+                            PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(i)
+                            actQueueFlow.value = tmpQueue()
+                        }
                     }
                 }
             }
             ButtonTypes.STREAM_ONE -> {
-                if (activeTheatresCount.value == 1) {
-                    PlaybackStarter(item).shouldStreamThisTime(true).start(0)
-                    actQueueFlow.value = tmpQueue()
-                } else askForPlayer { i->
-                    PlaybackStarter(item).shouldStreamThisTime(true).start(i)
-                    actQueueFlow.value = tmpQueue()
+                checkAccessibility {
+                    if (activeTheatresCount.value == 1) {
+                        PlaybackStarter(item).shouldStreamThisTime(true).start(0)
+                        actQueueFlow.value = tmpQueue()
+                    } else askForPlayer { i ->
+                        PlaybackStarter(item).shouldStreamThisTime(true).start(i)
+                        actQueueFlow.value = tmpQueue()
+                    }
                 }
             }
             ButtonTypes.DELETE -> {

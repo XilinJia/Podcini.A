@@ -527,6 +527,9 @@
     <string name="rating_date">Rating date</string>
     <string name="last_played_date">Played date</string>
 
+    <string name="accessibility">Accessibility</string>
+    <string name="confirm_accessibility_Stream">The media\'s accessibility is %s. Do you want to continue?</string>
+
     <string name="between_dates">Between dates</string>
 
     <string name="start">Start</string>
@@ -636,6 +639,9 @@
 
     <string name="pref_followQueue_title">Continuous playback</string>
     <string name="pref_followQueue_sum">Jump to next queue item when playback completes</string>
+
+    <string name="pref_keep_in_queue">Keep in queue after playback</string>
+    <string name="pref_keep_in_queue_sum">Media in this queue are not auto-removed after playback</string>
 
     <string name="pref_pauseOnHeadsetDisconnect_title">Headphones or Bluetooth disconnect</string>
     <string name="pref_unpauseOnHeadsetReconnect_title">Headphones reconnect</string>
