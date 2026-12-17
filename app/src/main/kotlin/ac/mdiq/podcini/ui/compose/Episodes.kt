@@ -699,8 +699,10 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             if (markToRemove != null) {
                 AlertDialog(modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.tertiary, MaterialTheme.shapes.extraLarge), onDismissRequest = { markToRemove = null }, text = { Text(stringResource(R.string.ask_remove_mark, markToRemove?.timestamp?:0L)) }, confirmButton = {
                     TextButton(onClick = {
-                        appIOScope.launch { upsert(episode) { it.marks.remove(markToRemove) } }
-                        markToRemove = null
+                        appIOScope.launch {
+                            upsert(episode) { it.marks.remove(markToRemove) }
+                            markToRemove = null
+                        }
                     }) { Text(stringResource(R.string.confirm_label)) }
                 }, dismissButton = { TextButton(onClick = { markToRemove = null }) { Text(stringResource(R.string.cancel_label)) } })
             }

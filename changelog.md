@@ -3,6 +3,8 @@
 * further ensured keepInQueueAfterPlay when trying to auto remove from queue
 * in menu of EpisodeInfo and PlayerDetailed, added refetch chapters
 * in the Combo popup, click is effective on the whole row
+* fixed crash when deleting a mark
+* enabled downswipe in empty lists
 * some code refactoring
 
 # 12.27.0

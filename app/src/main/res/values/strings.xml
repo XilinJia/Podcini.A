@@ -733,6 +733,8 @@
 
     <string name="multiple_podcasts">Multiple podcasts</string>
 
+    <string name="list_is_empty">List is empty</string>
+
     <string name="pref_parent_volume">Parent volume</string>
     <string name="pref_parent_volume_sum">The volume to which the feed belongs</string>
     <string name="set_parent_volume">Set parent volume</string>
