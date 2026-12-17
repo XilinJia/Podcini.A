@@ -805,7 +805,6 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             }
             Text(stringResource(R.string.related), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 10.dp, bottom = 10.dp).clickable { showRelated = true })
         }
-        if (episode.chapters.isEmpty() && (!episode.podcastIndexChapterUrl.isNullOrBlank() || !episode.downloadUrl.isNullOrBlank())) Text(stringResource(id = R.string.download_chapters), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable(onClick = { appIOScope.launch { loadChapters(episode = episode, false) } }))
         if (episode.chapters.isNotEmpty()) {
             val chapters = remember { episode.chapters }
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
@@ -939,8 +938,8 @@ fun PlayStateDialog(selected: List<Episode>, onDismiss: () -> Unit, futureCB: (E
                                             val shouldAutoDelete = item_.feed != null && allowForAutoDelete(item_.feed!!)
                                             if (hasAlmostEnded && shouldAutoDelete) {
                                                 item_ = deleteMedia(item_)
-                                                if (appPrefs.deleteRemovesFromQueue) removeFromAllQueues(listOf(item_))
-                                            } else if (appPrefs.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item_))
+                                                if (appPrefs.deleteRemovesFromQueue) removeFromAllQueues(listOf(item_), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
+                                            } else if (appPrefs.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item_), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
                                             if (item_.feed?.isLocal != true && isSyncProviderConnected) { // not all items have media, Gpodder only cares about those that do
                                                 val actionPlay: EpisodeAction = EpisodeAction.Builder(item_, EpisodeAction.PLAY).currentTimestamp().started(item_.duration / 1000).position(item_.duration / 1000).total(item_.duration / 1000).build()
                                                 SynchronizationQueueSink.enqueueEpisodeActionIfSyncActive(actionPlay)
@@ -951,8 +950,8 @@ fun PlayStateDialog(selected: List<Episode>, onDismiss: () -> Unit, futureCB: (E
                                             val shouldAutoDelete = item_.feed != null && allowForAutoDelete(item_.feed!!)
                                             if (shouldAutoDelete) {
                                                 item_ = deleteMedia(item_)
-                                                if (appPrefs.deleteRemovesFromQueue) removeFromAllQueues(listOf(item_))
-                                            } else if (appPrefs.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item_))
+                                                if (appPrefs.deleteRemovesFromQueue) removeFromAllQueues(listOf(item_), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
+                                            } else if (appPrefs.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item_), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
                                             if (item_.feed?.isLocal != true && isSyncProviderConnected) { // not all items have media, Gpodder only cares about those that do
                                                 val actionPlay: EpisodeAction = EpisodeAction.Builder(item_, EpisodeAction.PLAY).currentTimestamp().started(item_.duration / 1000).position(item_.duration / 1000).total(item_.duration / 1000).build()
                                                 SynchronizationQueueSink.enqueueEpisodeActionIfSyncActive(actionPlay)
@@ -1259,8 +1258,8 @@ fun IgnoreEpisodesDialog(selected: List<Episode>, onDismiss: () -> Unit) {
                             val shouldAutoDelete = e.feed != null && allowForAutoDelete(e.feed!!)
                             if (shouldAutoDelete) {
                                 val e_ = deleteMedia(e)
-                                if (appPrefsFlow!!.value.deleteRemovesFromQueue) removeFromAllQueues(listOf(e_))
-                            } else if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(e))
+                                if (appPrefsFlow!!.value.deleteRemovesFromQueue) removeFromAllQueues(listOf(e_), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
+                            } else if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(e), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
                         }
                     } catch (e: Throwable) { Logs("IgnoreEpisodesDialog", e) }
                 }

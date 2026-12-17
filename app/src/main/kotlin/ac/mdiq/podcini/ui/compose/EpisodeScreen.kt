@@ -11,6 +11,7 @@ import ac.mdiq.podcini.sourcing.download.DownloadStatus
 import ac.mdiq.podcini.sourcing.download.Downloader.Companion.downloadStatesFlow
 import ac.mdiq.podcini.sourcing.download.exportMediaFiles
 import ac.mdiq.podcini.sourcing.isExtFeed
+import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.canCheckMediaSize
 import ac.mdiq.podcini.storage.database.realm
@@ -339,6 +340,13 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                                 }
                                 mediaExportPathLauncher.launch(intent)
+                                expanded = false
+                            })
+                            if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
+                                appIOScope.launch {
+                                    val size = loadChapters(episode = episode, true)
+                                    Logt(TAG, "$size chapters are fetched")
+                                }
                                 expanded = false
                             })
                         }

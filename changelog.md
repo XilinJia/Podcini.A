@@ -1,3 +1,10 @@
+# 12.27.1
+
+* further ensured keepInQueueAfterPlay when trying to auto remove from queue
+* in menu of EpisodeInfo and PlayerDetailed, added refetch chapters
+* in the Combo popup, click is effective on the whole row
+* some code refactoring
+
 # 12.27.0
 
 * added chapters for episodes from external apps

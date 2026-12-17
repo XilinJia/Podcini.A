@@ -130,7 +130,7 @@
     <string name="clear_new_label">Clear new</string>
     <string name="reconcile_label">Reconcile</string>
     <string name="chapters_label">Chapters</string>
-    <string name="download_chapters">Download chapters</string>
+    <string name="refetch_chapters">Refetch chapters</string>
 
     <string name="clips">Clips</string>
     <string name="ask_remove_clip">Do you want to remove clip: %1$s ?</string>

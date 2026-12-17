@@ -15,6 +15,7 @@ import ac.mdiq.podcini.playback.ensureAController
 import ac.mdiq.podcini.playback.forcePlaybackReset
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.sourcing.clientByEpisode
+import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.fallbackSpeed
 import ac.mdiq.podcini.storage.database.fastForwardSecs
@@ -775,6 +776,13 @@ fun AVPlayerScreen() {
                             expanded = false
                         })
                     }
+                    if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
+                        appIOScope.launch {
+                            val size = loadChapters(episode = episode, true)
+                            Logt(TAG, "$size chapters are fetched")
+                        }
+                        expanded = false
+                    })
                     var sleeperRes by remember { mutableIntStateOf(if (!isSleepTimerActive()) R.string.set_sleeptimer_label else R.string.sleep_timer_label) }
                     DropdownMenuItem(text = { Text(stringResource(sleeperRes)) }, onClick = { showSleepTimeDialog = true; expanded = false })
                     DropdownMenuItem(text = { Text(stringResource(R.string.share_label)) }, onClick = {
@@ -829,6 +837,13 @@ fun AVPlayerScreen() {
                     if ((player?.audioTracks?.size?:0) > 1) DropdownMenuItem(text = { Text(stringResource(R.string.audio_controls)) }, onClick = {
                         actPlayerId = vm.playerId
                         showAudioControlDialog = true
+                        expanded = false
+                    })
+                    if ((!episode.podcastIndexChapterUrl.isNullOrBlank() || (client != null && !episode.downloadUrl.isNullOrBlank()))) DropdownMenuItem(text = { Text(stringResource(R.string.refetch_chapters)) }, onClick = {
+                        appIOScope.launch {
+                            val size = loadChapters(episode = episode, true)
+                            Logt(TAG, "$size chapters are fetched")
+                        }
                         expanded = false
                     })
                     DropdownMenuItem(text = { Text(stringResource(R.string.volume_adaptation)) }, onClick = {

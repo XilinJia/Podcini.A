@@ -39,9 +39,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
@@ -146,11 +148,11 @@ class Combo : EpisodeAction() {
     override fun ActionOptions() {
         useAction?.ActionOptions()
         if (showDialog && onEpisode != null) CommonPopupCard(onDismiss = { showDialog = false }) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(modifier = Modifier.width(IntrinsicSize.Max).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (action in episodeActions) {
                     if (action is NoAction || action is Combo) continue
                     if (!action.enabled()) continue
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(4.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(4.dp)
                         .clickable {
                             useAction = action
                             action.performAction(onEpisode!!)

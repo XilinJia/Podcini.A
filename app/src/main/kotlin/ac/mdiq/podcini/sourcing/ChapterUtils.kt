@@ -48,10 +48,11 @@ import kotlin.time.Duration.Companion.seconds
 private const val TAG = "ChapterUtils"
 
 suspend fun fetchChapters(episode: Episode, merge: Boolean = true): List<Chapter> {
+    Logd(TAG) { "fetchChapters for ${episode.title}" }
+
     val client = clientByEpisode(episode)
     if (client != null) return client.withProvider {p-> p.getChapters(episode.downloadUrl).map { it.toChapter() } } ?: listOf()
 
-    Logd(TAG) { "fetchChapters for ${episode.title}" }
     var chaptersFromDatabase: List<Chapter>? = null
     if (episode.chapters.isNotEmpty()) chaptersFromDatabase = episode.chapters
     var chaptersFromPodcastIndex: List<Chapter>? = null
@@ -89,12 +90,13 @@ suspend fun fetchChapters(episode: Episode, merge: Boolean = true): List<Chapter
     else mergeChapters(chaptersFromDatabase, chaptersFromPodcastIndex) ?: listOf()
 }
 
-suspend fun loadChapters(episode: Episode, forceReload: Boolean) {
+suspend fun loadChapters(episode: Episode, forceReload: Boolean): Int {
     Logd(TAG) { "loadChapters chaptersLoaded: ${episode.chaptersLoaded} forceReload: $forceReload" }
-    if (episode.chaptersLoaded && !forceReload) return
+    if (episode.chaptersLoaded && !forceReload) return episode.chapters.size
     val chapters = fetchChapters(episode)
     Logd(TAG) { "loadChapters chapters size: ${chapters.size} ${episode.titleOrIdv()}" }
     upsert(episode) { it.setChapters(chapters) }
+    return chapters.size
 }
 
 private fun mergeChapters(chapters1: List<Chapter>?, chapters2: List<Chapter>?): List<Chapter>? {
