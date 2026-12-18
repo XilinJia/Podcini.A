@@ -3,7 +3,6 @@ package ac.mdiq.podcini.sourcing
 import ac.mdiq.podcini.PodciniApp
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
-import ac.mdiq.podcini.sourcing.searcher.PodcastSearcherRegistry
 import ac.mdiq.podcini.shared.EpisodeIPC
 import ac.mdiq.podcini.shared.FeedSearchResult
 import ac.mdiq.podcini.shared.FeedSearcher
@@ -15,6 +14,8 @@ import ac.mdiq.podcini.sources.IFeedSearchProvider
 import ac.mdiq.podcini.sources.IMediaSearchProvider
 import ac.mdiq.podcini.sources.IPodciniGateway
 import ac.mdiq.podcini.sources.Provider
+import ac.mdiq.podcini.sourcing.searcher.AppleMediaSearcher
+import ac.mdiq.podcini.sourcing.searcher.PodcastSearcherRegistry
 import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
@@ -61,6 +62,8 @@ private val sourceClientScope = CoroutineScope(SupervisorJob() + Dispatchers.Mai
 val sourceClients = mutableListOf<SourceGatewayClient>()
 
 val typeClientMap = mutableMapOf<String, SourceGatewayClient>()
+
+val mediaSearchersAll = mutableListOf<MediaSearcher>()
 
 fun clientByFeed(feed: Feed): SourceGatewayClient? {
     if (feed.type.isNullOrBlank()) return null
@@ -123,13 +126,16 @@ object AppGatewayRegistry {
     private var gatewayCount = 0
     private var isInitializing = false
 
+    private suspend fun clearSources() {
+        val clients = sourceClients.toList()
+        clients.forEach { runCatching { it.disconnect() } }
+        sourceClients.clear()
+        typeClientMap.clear()
+        mediaSearchersAll.clear()
+        mediaSearchersAll.add(AppleMediaSearcher())
+    }
+
     fun ensureSourceClients(loadExternalApp_: Boolean? = null) {
-        suspend fun clearSources() {
-            sourceClients.clear()
-            typeClientMap.clear()
-            val clients = sourceClients.toList()
-            clients.forEach { runCatching { it.disconnect() } }
-        }
         val loadExternalApp = loadExternalApp_ ?: appPrefsFlow?.value?.loadExternalApp
         if (loadExternalApp != true) {
             sourceClientScope.launch { clearSources() }
@@ -161,11 +167,12 @@ object AppGatewayRegistry {
         }
 
         try {
-            sourceClients.forEach { runCatching { it.disconnect() } }
-            sourceClients.clear()
-            typeClientMap.clear()
+            clearSources()
             val cs = bindSourceClients()
-            if (cs.isNotEmpty()) sourceClients.addAll(cs)
+            if (cs.isNotEmpty()) {
+                sourceClients.addAll(cs)
+                mediaSearchersAll.addAll(sourceClients.mapNotNull { it.mediaSearcher })
+            }
             if (sourceClients.size == gatewayCount) {
                 _state.value = GatewayState.Ready(sourceClients)
                 currentDeferred.complete(sourceClients)
@@ -209,6 +216,7 @@ object AppGatewayRegistry {
                 PodcastSearcherRegistry.searcherInfos.clear()
                 sourceClients.remove(client_)
                 typeClientMap.values.remove(client_)
+                mediaSearchersAll.removeIf { client_.mediaSearcher != null && it == client_.mediaSearcher }
                 clients.remove(client_)
                 appIOScope.launch { client_.disconnect() }
             }

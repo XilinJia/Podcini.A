@@ -43,6 +43,8 @@ import ac.mdiq.podcini.utils.Logt
 import ac.mdiq.podcini.utils.NetworkUtils.fetchHtmlSource
 import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.NetworkUtils.isImageDownloadAllowed
+import ac.mdiq.podcini.utils.NetworkUtils.isMediaLink
+import ac.mdiq.podcini.utils.NetworkUtils.limitDepth
 import ac.mdiq.podcini.utils.formatDateTimeFlex
 import ac.mdiq.podcini.utils.formatShortFileSize
 import ac.mdiq.podcini.utils.openInSystemDefault
@@ -322,7 +324,7 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
 //                    }
                     IconButton(onClick = { comboAction.performAction(episode) }) { Icon(imageVector = ImageVector.vectorResource(comboAction.iconRes), tint = buttonColor, contentDescription = "Combo") }
                     Spacer(Modifier.weight(1f))
-                    if (!isExtFeed(episode.feed) && !episode.link.isNullOrEmpty()) {
+                    if (!isExtFeed(episode.feed) && !episode.link.isNullOrBlank() && !isMediaLink(episode.link!!)) {
                         IconButton(onClick = { showHomeScreen = true }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_article_shortcut_24), contentDescription = "home") }
                         Spacer(Modifier.weight(1f))
                     }
@@ -485,7 +487,7 @@ fun EpisodeWebView(episode: Episode) {
         when {
             readMode -> {
                 appIOScope.launch {
-                    if (!episode.link.isNullOrEmpty()) {
+                    if (!episode.link.isNullOrBlank()) {
                         cleanedNotes = readerNoteCache[episode.id]
                         if (cleanedNotes == null) {
                             if (episode.transcript == null) {
@@ -495,15 +497,23 @@ fun EpisodeWebView(episode: Episode) {
 //                                } else {
 //                                    fetchHtmlSource(episode.link!!)
 //                                }
-                                val htmlSource = fetchHtmlSource(episode.link!!)
-                                val article = Readability4JExtended(episode.link!!, htmlSource).parse()
-                                readerText = article.textContent
-                                readerhtml = article.contentWithDocumentsCharsetOrUtf8
+                                val link = episode.link!!
+                                Logd(TAG) { "prepareContent link: $link"}
+                                val article = if (link.isBlank() || isMediaLink(link)) null else {
+                                    val htmlSource = fetchHtmlSource(link)
+                                    if (htmlSource.isEmpty()) null else try { Readability4JExtended(link, limitDepth(htmlSource, link)).parse()
+                                    } catch (e: StackOverflowError) {
+                                        Loge(TAG, "HTML too deeply nested: $link")
+                                        null
+                                    }
+                                }
+                                readerText = article?.textContent
+                                readerhtml = article?.contentWithDocumentsCharsetOrUtf8
                             } else {
                                 readerhtml = episode.transcript
-                                readerText = readerhtml!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
+                                readerText = readerhtml?.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
                             }
-                            if (!readerhtml.isNullOrEmpty()) {
+                            if (!readerhtml.isNullOrBlank()) {
                                 val shownotesCleaner = ShownotesCleaner()
                                 cleanedNotes = shownotesCleaner.processShownotes(readerhtml!!, 0)
                                 appIOScope.launch { upsert(episode) { it.setTranscriptIfLonger(readerhtml) } }
@@ -511,7 +521,7 @@ fun EpisodeWebView(episode: Episode) {
                             }
                         }
                     }
-                    if (!cleanedNotes.isNullOrEmpty()) {
+                    if (!cleanedNotes.isNullOrBlank()) {
                         val file = internalDir / "test_content.html"
                         file.writeString(cleanedNotes ?: "No content")
                         if (tts == null) {
@@ -531,7 +541,7 @@ fun EpisodeWebView(episode: Episode) {
                     } else Loge(TAG, context.getString(R.string.web_content_not_available))
                 }
             }
-            !episode.link.isNullOrEmpty() -> {
+            !episode.link.isNullOrBlank() -> {
                 webUrl = episode.link!!
                 readMode = false
             }
@@ -599,7 +609,7 @@ fun EpisodeWebView(episode: Episode) {
             Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                 DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                    if (readMode && !readerhtml.isNullOrEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.share_notes_label)) }, onClick = {
+                    if (readMode && !readerhtml.isNullOrBlank()) DropdownMenuItem(text = { Text(stringResource(R.string.share_notes_label)) }, onClick = {
                         val shareText = readerhtml!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
                         context.shareText(shareText, R.string.share_notes_label)
                         expanded = false

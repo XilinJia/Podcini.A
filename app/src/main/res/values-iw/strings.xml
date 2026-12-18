@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--Activity and fragment titles-->
     <string name="statistics_label">סטטיסטיקה</string>
-  <string name="add_feed_label">הוספת פודקאסט</string>
+
   <string name="episodes_label">פרקים</string>
 
 

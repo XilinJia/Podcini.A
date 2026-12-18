@@ -1,0 +1,8 @@
+* in Library,
+	* added "Add local feeds" to menu, root is set to current volume
+	* added "Top podcasts" to menu
+	* added "Volume operations" to the menu if in sub-volume
+* a new OnlineSearch screen, with feeds and media tabs
+* movd "Remote" search functionality in Search screen to OnlineSearch
+* added menu items to switch between OnlineSearch and Search screens
+* avoided crash opening Reader page on an invlid html link

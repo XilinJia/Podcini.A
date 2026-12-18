@@ -338,7 +338,6 @@ class OnlineFeedVM(url: String = "", source: String = "", shared: Boolean = fals
         return null
     }
 
-
     internal fun handleFeed(feed_: Feed) {
         Logd(TAG) { "handleFeed feed_.title: ${feed_.title} ${feed_.author}" }
         feed = feed_
@@ -673,8 +672,8 @@ fun OnlineFeedScreen(url: String = "", source: String = "", shared: Boolean = fa
                             Text(vm.feed?.episodes[0]?.title ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 5.dp, bottom = 4.dp))
                         }
                         Text(stringResource(R.string.feeds_related_to_author), color = buttonColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp).clickable {
-                            searchFeedsOnline(query = "${vm.feed?.author} podcasts")
-                            navTo(FindFeeds)
+                            setFeedsSearcherAndText(query = "${vm.feed?.author} podcasts")
+                            navTo(OnlineSearch())
                         })
                         LazyRow(state = rememberLazyListState(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             items(vm.relatedResults) { result ->

@@ -2,36 +2,23 @@ package ac.mdiq.podcini.ui.screens
 
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.R
-import ac.mdiq.podcini.playback.actQueueFlow
-import ac.mdiq.podcini.shared.EpisodeIPC
-import ac.mdiq.podcini.shared.MediaSearcher
-import ac.mdiq.podcini.shared.getEntityId
-import ac.mdiq.podcini.sourcing.feedTypeOf
-import ac.mdiq.podcini.sourcing.searcher.AppleMediaSearcher
-import ac.mdiq.podcini.sourcing.sourceClients
 import ac.mdiq.podcini.storage.database.appAttribsFlow
 import ac.mdiq.podcini.storage.database.queueToVirtual
-import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.model.PAFeed
 import ac.mdiq.podcini.storage.model.SearchHistorySize
-import ac.mdiq.podcini.storage.model.tmpQueue
-import ac.mdiq.podcini.storage.model.toEpisode
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
-import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.reorderWith
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationInHours
 import ac.mdiq.podcini.ui.actions.ButtonTypes
 import ac.mdiq.podcini.ui.actions.SwipeActions
-import ac.mdiq.podcini.ui.compose.AmendSyntheticFeed
 import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.EpisodeScreen
 import ac.mdiq.podcini.ui.compose.EpisodeSortDialog
 import ac.mdiq.podcini.ui.compose.InforBar
-import ac.mdiq.podcini.ui.compose.LayoutMode
 import ac.mdiq.podcini.ui.compose.PlayRandom
 import ac.mdiq.podcini.ui.compose.SearchBarRow
 import ac.mdiq.podcini.ui.compose.borderColor
@@ -46,7 +33,6 @@ import ac.mdiq.podcini.utils.NetworkUtils.imageLoader
 import ac.mdiq.podcini.utils.formatLargeInteger
 import ac.mdiq.podcini.utils.formatWithGrouping
 import androidx.activity.compose.BackHandler
-import androidx.collection.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +47,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,8 +58,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -90,7 +73,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -120,11 +102,9 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import io.github.xilinjia.krdb.notifications.ResultsChange
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -132,7 +112,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.milliseconds
 
 private var curSearchString by mutableStateOf("")
 fun setSearchTerms(query: String? = null) {
@@ -153,12 +132,9 @@ private fun saveToSearchHistory() {
     }
 }
 
-private val remoteMediaCache = LruCache<String, List<Episode>>(1)
-
 enum class SearchTabs(val titleRes: Int) {
     Episodes(R.string.episodes_label),
     Feeds(R.string.feeds),
-    Remote(R.string.remote),
     PAFeeds(R.string.pafeeds)
 }
 
@@ -167,13 +143,6 @@ class SearchVM: ViewModel() {
 
     internal var pafeeds by mutableStateOf<List<PAFeed>>(listOf())
     internal var feeds by mutableStateOf<List<Feed>>(listOf())
-
-    val searchersAll = mutableStateListOf<MediaSearcher>()
-
-    val searchers = mutableStateListOf<MediaSearcher>()
-
-    var searchingRemote by mutableStateOf(false)
-    internal var remoteMedia by mutableStateOf<List<Episode>>(listOf())
 
     var episodeSortOrder by mutableStateOf(EpisodeSortOrder.DATE_DESC)
 
@@ -184,64 +153,6 @@ class SearchVM: ViewModel() {
     init {
         Logd(TAG) { "init $curSearchString" }
         algo.setSearchByAll()
-        searchersAll.addAll(sourceClients.mapNotNull { it.mediaSearcher })
-        searchersAll.add(AppleMediaSearcher())
-        searchers.addAll(searchersAll)
-        viewModelScope.launch { snapshotFlow { Pair(curSearchString, searchers.size) }.collectLatest {
-            Logd(TAG) { "snapshotFlow { Pair(curSearchString, searchers.size)" }
-            remoteMediaCache.remove(curSearchString)
-            remoteMedia = listOf()
-        } }
-        viewModelScope.launch { snapshotFlow { selectedTab }.collectLatest {
-            if (selectedTab == SearchTabs.Remote) {
-                val fromCache = remoteMediaCache[curSearchString]
-                if (!fromCache.isNullOrEmpty()) remoteMedia = fromCache
-            }
-        } }
-        viewModelScope.launch { snapshotFlow { episodeSortOrder }.collectLatest {
-            if (selectedTab == SearchTabs.Remote && remoteMedia.isNotEmpty()) {
-                val list = remoteMedia.toMutableList()
-                list.reorderWith(episodeSortOrder)
-                remoteMedia = list
-            }
-        } }
-    }
-
-    suspend fun searchRemoteMedia() {
-        val remoteMediaLimit = 1000
-        searchingRemote = true
-        val results = mutableSetOf<Episode>()
-        fun addItems(items: List<EpisodeIPC>, type: String?) {
-            val list = items.toSet().map { it.toEpisode().apply { id = getEntityId(); feedType = type } }
-            if (list.isNotEmpty()) results.addAll(list)
-        }
-        Logd(TAG) { "searchRemoteMedia searchers ${searchers.size}" }
-        for (s in searchers) {
-            val type = feedTypeOf(s)
-            val items = s.searchQuick(curSearchString)
-            Logd(TAG) { "searchQuick ${s.name} items: ${items.size}" }
-            addItems(items, type)
-        }
-        remoteMedia = results.toList()
-        var counter = results.size
-        while (results.size < remoteMediaLimit) {
-            for (s in searchers) {
-                val type = feedTypeOf(s)
-                val items = s.getMoreItems()
-                Logd(TAG) { "searchRemoteMedia ${s.name} more items: ${items.size}" }
-                addItems(items, type)
-            }
-            remoteMedia = results.toList()
-            if (counter >= results.size) break
-            counter = results.size
-        }
-        Logd(TAG) { "searchRemoteMedia found items: $counter" }
-        results.forEach { it.id = 0L }
-        val list = results.toSet().toMutableList()
-        list.reorderWith(episodeSortOrder)
-        remoteMedia = list.map { it.apply { id = getEntityId() } }
-        remoteMediaCache.put(curSearchString, remoteMedia)
-        searchingRemote = false
     }
 
     data class Triplet(val episodes: Flow<ResultsChange<Episode>>, val feeds: List<Feed>, val pafeeds: List<PAFeed>)
@@ -311,42 +222,6 @@ fun SearchScreen() {
     if (showSortDialog) EpisodeSortDialog(initOrder = vm.episodeSortOrder, onDismiss = { showSortDialog = false }) { order -> vm.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC }
     var showSearchBy by remember { mutableStateOf(false) }
     if (showSearchBy) CommonPopupCard(onDismiss = { showSearchBy = false} ) { vm.algo.SearchByGrid() }
-    var showRemoteSearchers by remember { mutableStateOf(false) }
-    if (showRemoteSearchers) CommonPopupCard(onDismiss = { showRemoteSearchers = false} ) {
-        if (!vm.searchingRemote) Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            val sNames = remember(vm.searchers.size) { vm.searchers.map { it.name } }
-            for (searcher in vm.searchersAll) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = searcher.name in sNames, onCheckedChange = { checked ->
-                        scope.launch(Dispatchers.Default) {
-                            while (vm.searchingRemote) delay(500.milliseconds)
-                            if (checked) vm.searchers.add(searcher) else vm.searchers.remove(searcher)
-                        }
-                    })
-                    Text(searcher.name)
-                }
-            }
-        }
-    }
-    var showReserveAllDialog by remember { mutableStateOf(false) }
-    if (showReserveAllDialog) CommonPopupCard(onDismiss = { showReserveAllDialog = false }) { AmendSyntheticFeed(name_ = "$curSearchString. By ${vm.searchers.joinToString { it.name }}", feedType = vm.remoteMedia[0].feedType, onDismiss = { showReserveAllDialog = false }) { feed->
-        appIOScope.launch {
-            realm.write {
-                for (e in vm.remoteMedia) {
-                    e.feedId = feed.id
-                    copyToRealm(e)
-                }
-                val eps = query(Episode::class).query("feedId == ${feed.id}").find()
-                val dur = eps.sumOf { it.duration }
-                findLatest(feed)?.let {
-                    it.episodesCount = eps.size
-                    it.totleDuration = dur.toLong()
-                    it.liveSearchString = curSearchString
-                    it.liveSearchername = vm.searchers[0].name
-                }
-            }
-        }
-    } }
 
     @Composable
     fun TopBar() {
@@ -357,27 +232,27 @@ fun SearchScreen() {
                     SearchBarRow(R.string.search_hint, defaultText = curSearchString, modifier = Modifier.weight(1f) , history = appAttribs.searchHistory) { str ->
                         if (str.isBlank()) { Logt(TAG, "A query string is needed."); return@SearchBarRow }
                         curSearchString = str
-                        if (vm.selectedTab == SearchTabs.Remote) scope.launch(Dispatchers.IO) { vm.searchRemoteMedia() }
                         saveToSearchHistory()
                     }
-                    if (vm.selectedTab in listOf(SearchTabs.Episodes, SearchTabs.Remote)) Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "butSort", modifier = Modifier.padding(start = 7.dp).clickable { showSortDialog = true })
+                    if (vm.selectedTab in listOf(SearchTabs.Episodes)) Icon(imageVector = ImageVector.vectorResource(R.drawable.arrows_sort), contentDescription = "butSort", modifier = Modifier.padding(start = 7.dp).clickable { showSortDialog = true })
                 } },
                 actions = {
                     var expanded by remember { mutableStateOf(false) }
                     IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                     DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
-                        if (vm.selectedTab != SearchTabs.Remote) DropdownMenuItem(text = { Text(stringResource(R.string.show_criteria)) }, onClick = { showSearchBy = true; expanded = false })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.feeds_online)) }, onClick = {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.show_criteria)) }, onClick = { showSearchBy = true; expanded = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.search_online)) }, onClick = {
                             val query = curSearchString
-                            if (query.matches("http[s]?://.*".toRegex())) { navTo(OnlineFeed(url = query)); return@DropdownMenuItem }
-                            searchFeedsOnline(query = query)
-                            navTo(FindFeeds)
+                            if (vm.selectedTab == SearchTabs.Feeds) {
+                                if (query.matches("http[s]?://.*".toRegex())) { navTo(OnlineFeed(url = query)); return@DropdownMenuItem }
+                                setFeedsSearcherAndText(query = query)
+                                navTo(OnlineSearch(OnlineSearchTabs.Feeds.name))
+                            } else if (vm.selectedTab == SearchTabs.Episodes) {
+                                searchSearchString(query)
+                                navTo(OnlineSearch(OnlineSearchTabs.Media.name))
+                            }
                             expanded = false
                         })
-                        if (vm.selectedTab == SearchTabs.Remote) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.remote_searchers)) }, onClick = { showRemoteSearchers = true; expanded = false })
-                            if (vm.searchers.size == 1 &&!vm.searchingRemote && vm.remoteMedia.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.reserve_all)) }, onClick = { showReserveAllDialog = true; expanded = false })
-                        }
                     }
                 })
             HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(), thickness = DividerDefaults.Thickness, color = MaterialTheme.colorScheme.outlineVariant)
@@ -398,7 +273,6 @@ fun SearchScreen() {
                         val count = when (tab) {
                             SearchTabs.Episodes -> episodes.size
                             SearchTabs.Feeds -> vm.feeds.size + assFeeds.size
-                            SearchTabs.Remote -> vm.remoteMedia.size
                             SearchTabs.PAFeeds -> vm.pafeeds.size
                         }
                         if (tab != SearchTabs.PAFeeds || vm.pafeeds.isNotEmpty()) Tab(modifier = Modifier.wrapContentWidth().padding(horizontal = 2.dp, vertical = 4.dp).background(shape = RoundedCornerShape(8.dp), color = if (vm.selectedTab == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else { Color.Transparent }),
@@ -475,21 +349,11 @@ fun SearchScreen() {
                         EpisodeLazyColumn(episodes, swipeActions = swipeActions, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM)) appIOScope.launch { queueToVirtual(e, episodes, vm.listIdentity, EpisodeSortOrder.DATE_DESC) } })
                     }
                     SearchTabs.Feeds -> FeedsColumn()
-                    SearchTabs.Remote -> {
-                        InforBar(null) {
-                            if (vm.searchingRemote) CircularProgressIndicator(strokeWidth = 4.dp, color = textColor, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.weight(0.1f))
-                            Text(vm.remoteMedia.size.toString(), style = MaterialTheme.typography.bodyMedium)
-                            Spacer(modifier = Modifier.weight(0.1f))
-                            PlayRandom(vm.remoteMedia)
-                        }
-                        EpisodeLazyColumn(vm.remoteMedia, isExternal = true, layoutMode = LayoutMode.WideImage.code, swipeActions = null, preferSingleAction = true, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.STREAM_ONE, ButtonTypes.STREAM_REPEAT)) actQueueFlow.value = tmpQueue() })
-                    }
                     SearchTabs.PAFeeds -> PAFeedsColumn()
                 }
             }
         }
-        if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, listFlow = vm.episodesFlow, isExternal = vm.selectedTab == SearchTabs.Remote, allowOpenFeed = true)
+        if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, listFlow = vm.episodesFlow, allowOpenFeed = true)
     }
 }
 

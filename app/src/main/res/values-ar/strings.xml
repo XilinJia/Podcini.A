@@ -3,7 +3,7 @@
     <!-- Activity and fragment titles -->
     <string name="feeds">التحديثات</string>
     <string name="statistics_label">الإحصائيات</string>
-    <string name="add_feed_label">إضافة بودكاست</string>
+
     <string name="online_episodes_label">الحلقات عبر الإنترنت</string>
     <string name="episodes_label">الحلقات</string>
 

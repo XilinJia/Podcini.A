@@ -19,13 +19,20 @@
     <string name="receive_shared">Receive shared</string>
 
     <string name="statistics_label">Statistics</string>
-    <string name="add_feed_label">Add feeds</string>
+
     <string name="online_episodes_label">Online episodes</string>
     <string name="feed">Feed</string>
     <string name="facet">Facet</string>
     <string name="facets">Facets</string>
     <string name="episodes_label">Episodes</string>
     <string name="queue_label">Queues</string>
+    <string name="media">Media</string>
+
+    <string name="search_feeds_online">Search feeds online</string>
+    <string name="search_online">Search online</string>
+    <string name="search_local">Search local</string>
+
+    <string name="add_local_feed">Add local feeds</string>
 
     <string name="settings_label">Settings</string>
     <string name="downloads_label">Downloads</string>
@@ -239,7 +246,7 @@
     <string name="max_episodes_cache">Max episodes allowed</string>
     <string name="new_name">New name</string>
     <string name="feed_settings_label">Podcast settings</string>
-    <string name="full_settings">Full settings</string>
+    <string name="full_feed_settings">Full feed settings</string>
     <string name="rename_feed">Rename feed</string>
     <string name="remove_feed">Remove feed</string>
 
@@ -383,6 +390,8 @@
     <string name="search_selected">Search selected</string>
     <string name="select_text_to_search">Select any text to search</string>
     <string name="set_rating_label">Set rating</string>
+    <string name="set_feed_rating">Set feed rating</string>
+
     <string name="playstate">Play state</string>
     <string name="unspecified">Unspecified</string>
     <string name="building">Building</string>
@@ -632,6 +641,8 @@
     <string name="before">before</string>
 
     <string name="edit_volume">Edit volume</string>
+    <string name="volume_operations">Volume operations</string>
+
     <string name="remove_volume">Remove volume</string>
     <string name="remove_volume_msg">This is just to unsubscribe the volume and the contained feeds. Local content will stay intact.</string>
 
@@ -831,8 +842,9 @@
 
     <string name="search_captions_hint">search case sensitive</string>
 
-    <string name="feeds_online">Feeds online</string>
-    <string name="remote_searchers">Remote searchers</string>
+    <string name="feed_searchers">Feed searchers</string>
+
+    <string name="media_searchers">Media searchers</string>
     <string name="reserve_all">Reserve all</string>
 
     <string name="feeds_from_search">Feeds from search</string>
@@ -1022,6 +1034,7 @@
     <string name="search_podcastindex_label">Search Podcast Index</string>
 
     <string name="top_chart">TopChart</string>
+    <string name="top_podcasts">Top podcasts</string>
 
     <string name="Arts">Arts</string>
     <string name="Business">Business</string>

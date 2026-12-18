@@ -630,8 +630,8 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
 
             if (feed?.isSynthetic() == false) {
                 if (!feed?.author.isNullOrBlank()) Text(stringResource(R.string.feeds_related_to_author), color = buttonColor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp).clickable {
-                    searchFeedsOnline(query = "${feed?.author} podcasts")
-                    navTo(FindFeeds)
+                    setFeedsSearcherAndText(query = "${feed?.author} podcasts")
+                    navTo(OnlineSearch())
                 })
             }
             if (feed?.isSynthetic() == false || !feed?.liveSearchString.isNullOrBlank()) {

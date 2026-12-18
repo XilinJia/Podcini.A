@@ -706,7 +706,7 @@ fun LibraryScreen() {
             showChooseRatingDialog = true
         }) {
             Icon(imageVector = Icons.Filled.Star, "Set rating")
-            Text(stringResource(id = R.string.set_rating_label)) } },
+            Text(stringResource(id = R.string.set_feed_rating)) } },
         "AssociatedQueue" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
             showAssociateDialog = true
             exitSelectMode()
@@ -725,7 +725,7 @@ fun LibraryScreen() {
             exitSelectMode()
         }) {
             Icon(imageVector = Icons.Filled.Settings, "full settings")
-            Text(stringResource(id = R.string.full_settings)) } },
+            Text(stringResource(id = R.string.full_feed_settings)) } },
         "SendToDevice" to { Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable {
             showToDeviceDialog = true
             exitSelectMode()
@@ -814,6 +814,13 @@ fun LibraryScreen() {
         inited = true
     }
 
+    val addLocalFolderLauncher = rememberLauncherForActivityResult(AddLocalFolder()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        getAppContext().contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        persistedTrees.add(uri)
+        appIOScope.launch { loadLocalFolder(uri, volumeId = vm.curVolume?.id ?: -1L) }
+    }
+
     @Composable
     fun TopBar() {
         var expanded by remember { mutableStateOf(false) }
@@ -838,25 +845,30 @@ fun LibraryScreen() {
                 IconButton(onClick = { expanded = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Menu") }
                 DropdownMenu(expanded = expanded, border = BorderStroke(1.dp, borderColor), onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.toggle_grid_list)) }, onClick = {
-                        appIOScope.launch { upsert(subPrefs) { it.prefFeedGridLayout = !it.prefFeedGridLayout } }
-                        expanded = false
+                        appIOScope.launch { upsert(subPrefs) { it.prefFeedGridLayout = !it.prefFeedGridLayout } }; expanded = false
                     })
                     if (!vm.isViewGarden) {
+                        if (vm.curVolume != null) DropdownMenuItem(text = { Text(stringResource(R.string.volume_operations)) }, onClick = {
+                            volumeToOperate = vm.curVolume; expanded = false
+                        })
                         DropdownMenuItem(text = { Text(stringResource(R.string.new_volume_label)) }, onClick = {
-                            showNewVolume = true
-                            expanded = false
+                            showNewVolume = true; expanded = false
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.new_synthetic_feed)) }, onClick = {
-                            showNewSynthetic = true
-                            expanded = false
+                            showNewSynthetic = true; expanded = false
                         })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.add_feed_label)) }, onClick = {
-                            navTo(FindFeeds)
+                        DropdownMenuItem(text = { Text(stringResource(R.string.search_feeds_online)) }, onClick = {
+                            navTo(OnlineSearch()); expanded = false
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.top_podcasts)) }, onClick = {
+                            navTo(TopChart); expanded = false
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.add_local_feed)) }, onClick = {
+                            try { addLocalFolderLauncher.launch(null) } catch (e: ActivityNotFoundException) { Logs(TAG, e, context.getString(R.string.unable_to_start_system_file_manager)) }
                             expanded = false
                         })
                         DropdownMenuItem(text = { Text(stringResource(R.string.receive_contents)) }, onClick = {
-                            showReceiverDialog = true
-                            expanded = false
+                            showReceiverDialog = true; expanded = false
                         })
                         // TODO
                         //                        DropdownMenuItem(text = { Text(stringResource(R.string.send_catalog)) }, onClick = {
@@ -1742,6 +1754,7 @@ fun LibraryScreen() {
         fun VolumeOptionsMenu(onDismiss: ()->Unit) {
             CommonPopupCard(onDismiss = onDismiss) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(id = R.string.volume_operations), style = MaterialTheme.typography.titleLarge)
                     feedsOptionsMap.entries.forEachIndexed { _, entry -> if (entry.key != "ParentVolume") entry.value() }
                     HorizontalDivider(modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp).clickable { showEditVolume = true }) {

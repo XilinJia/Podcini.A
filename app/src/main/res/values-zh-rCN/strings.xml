@@ -5,7 +5,7 @@
     <string name="feeds">订阅源</string>
     <string name="preferred_languages">偏好语言</string>
     <string name="statistics_label">统计</string>
-    <string name="add_feed_label">添加播客</string>
+
     <string name="online_episodes_label">在线剧集</string>
     <string name="feed">订阅源</string>
     <string name="facet">单集</string>
@@ -153,7 +153,7 @@
     <string name="max_episodes_cache">允许最大剧集</string>
     <string name="new_name">新名称</string>
     <string name="feed_settings_label">播客设置</string>
-    <string name="full_settings">完整设置</string>
+    <string name="full_feed_settings">完整播客设置</string>
 
 
     <string name="share_label">分享</string>

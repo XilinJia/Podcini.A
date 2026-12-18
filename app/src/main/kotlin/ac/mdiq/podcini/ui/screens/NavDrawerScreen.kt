@@ -167,7 +167,7 @@ fun NavDrawerScreen() {
                         }
                         key == Screens.Search.name -> {
                             Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_cloud_download_24), tint = buttonColor, contentDescription = "add feed", modifier = Modifier.padding(start = 10.dp).clickable {
-                                navTo(FindFeeds, PopMode.Clear); drawerCtrl?.close()
+                                navTo(OnlineSearch(), PopMode.Clear); drawerCtrl?.close()
                             })
                             Spacer(Modifier.weight(0.4f))
                         }

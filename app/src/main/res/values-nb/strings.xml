@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--Activity and fragment titles-->
     <string name="statistics_label">Statistikk</string>
-  <string name="add_feed_label">Legg til podkast</string>
+
   <string name="episodes_label">Episoder</string>
 
 

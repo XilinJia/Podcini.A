@@ -2,7 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--Activity and fragment titles-->
   <string name="statistics_label">Estatísticas</string>
-  <string name="add_feed_label">Adicionar podcast</string>
+
   <string name="episodes_label">Episódios</string>
 
 

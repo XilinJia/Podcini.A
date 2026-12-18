@@ -16,15 +16,23 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import coil3.ImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Element
 import io.github.xilinjia.krdb.ext.toRealmSet
 import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.URLBuilder
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
+import io.ktor.http.charset
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.http.toURI
 import io.ktor.http.userAgent
+import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +44,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.io.readByteArray
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.URI
@@ -132,6 +141,39 @@ object NetworkUtils {
         return false
     }
 
+//    suspend fun fetchHtmlSource(urlString: String): String = withContext(Dispatchers.IO) {
+//        val url = try {
+//            Url(urlString)
+//        } catch (e: Exception) {
+//            Loge(TAG, "fetchHtmlSource urlString invalid: $urlString")
+//            return@withContext ""
+//        }
+//        documentKtor.get(url) { userAgent(PODCINI_USER_AGENT) }.bodyAsText()
+//    }
+
+    fun isMediaLink(link: String): Boolean {
+        val MEDIA_EXTENSIONS = setOf("mp3", "m4a", "m4b", "aac", "ogg", "opus", "flac", "wav", "mp4", "m4v", "mov", "webm")
+        val path = link.substringBefore('?').substringBefore('#')
+        return path.substringAfterLast('.', "").lowercase() in MEDIA_EXTENSIONS
+    }
+
+    fun limitDepth(html: String, baseUri: String, maxDepth: Int = 200): String {
+        val doc = Ksoup.parse(html, baseUri)
+        val tooDeep = ArrayList<Element>()
+        val stack = ArrayDeque<Pair<Element, Int>>()
+        stack.add(doc to 0)
+        while (stack.isNotEmpty()) {
+            val [element, depth] = stack.removeLast()
+            if (depth > maxDepth) tooDeep.add(element)
+            for (child in element.children()) stack.add(child to depth + 1)
+        }
+        for (i in tooDeep.indices.reversed()) tooDeep[i].unwrap()
+        doc.outputSettings().prettyPrint(false)
+        return doc.outerHtml()
+    }
+
+    private const val MAX_HTML_BYTES = 1_500_000   // tune as needed
+
     suspend fun fetchHtmlSource(urlString: String): String = withContext(Dispatchers.IO) {
         val url = try {
             Url(urlString)
@@ -139,7 +181,21 @@ object NetworkUtils {
             Loge(TAG, "fetchHtmlSource urlString invalid: $urlString")
             return@withContext ""
         }
-        documentKtor.get(url) { userAgent(PODCINI_USER_AGENT) }.bodyAsText()
+        // prepareGet + execute streams the body instead of loading it all first
+        documentKtor.prepareGet(url) { userAgent(PODCINI_USER_AGENT) }.execute { response ->
+            val type = response.contentType()
+            if (type != null && !type.match(ContentType.Text.Html) && !type.match(ContentType.Application.Xml) && type.contentSubtype != "xhtml+xml") {
+                Loge(TAG, "fetchHtmlSource not HTML ($type): $urlString")
+                return@execute ""
+            }
+            // read one byte past the limit to detect oversized pages
+            val bytes = response.bodyAsChannel().readRemaining(MAX_HTML_BYTES + 1L).readByteArray()
+            if (bytes.size > MAX_HTML_BYTES) {
+                Loge(TAG, "fetchHtmlSource page too large: $urlString")
+                return@execute ""
+            }
+            String(bytes, response.charset() ?: Charsets.UTF_8)
+        }
     }
 
     fun getURIFromRequestUrl(source: String): URI {

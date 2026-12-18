@@ -1,10 +1,21 @@
+# 12.28.0
+
+* in Library, 
+	* added "Add local feeds" to menu, root is set to current volume
+	* added "Top podcasts" to menu
+	* added "Volume operations" to the menu if in sub-volume
+* a new OnlineSearch screen, with feeds and media tabs
+* movd "Remote" search functionality in Search screen to OnlineSearch
+* added menu items to switch between OnlineSearch and Search screens
+* avoided crash opening Reader page on an invlid html link
+
 # 12.27.1
 
 * further ensured keepInQueueAfterPlay when trying to auto remove from queue
-* in menu of EpisodeInfo and PlayerDetailed, added refetch chapters
+* in menu of EpisodeInfo and PlayerDetailed, added refetch chapters (perhpas not really needed)
 * in the Combo popup, click is effective on the whole row
 * fixed crash when deleting a mark
-* enabled downswipe in empty lists
+* enabled downswipe from empty space in episodes lists
 * some code refactoring
 
 # 12.27.0

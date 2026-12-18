@@ -80,7 +80,7 @@ data object TopChart : NavKey()
 data class OnlineFeed(val url: String = "Error", val source: String = "", val shared: Boolean = false) : NavKey()
 
 @Serializable
-data object FindFeeds : NavKey()
+data class OnlineSearch(val modeName: String = "Feeds") : NavKey()
 
 @Serializable
 data object Logs : NavKey()
@@ -93,7 +93,7 @@ data object Settings : NavKey()
 
 val defaultNavKey: NavKey
     get() {
-        if (feedsMap.values.isEmpty()) return FindFeeds
+        if (feedsMap.values.isEmpty()) return OnlineSearch()
         val value = appPrefsFlow!!.value.defaultPage
         Logd(TAG) { "get defaultScreen defaultPage: [$value]" }
         fun isValid(): Boolean = runCatching { Screens.valueOf(value) }.isSuccess
@@ -113,7 +113,7 @@ val myEntryProvider = entryProvider {
     entry<Search>{ SearchScreen() }
     entry<TopChart>{ TopChartScreen() }
     entry<OnlineFeed>{ k-> OnlineFeedScreen(k.url, k.source, k.shared) }
-    entry<FindFeeds>{ FindFeedsScreen() }
+    entry<OnlineSearch>{ k-> NewSearchScreen(k.modeName) }
     entry<Logs>{ LogsScreen() }
     entry<Statistics>{ StatisticsScreen() }
     entry<Settings>{ PrefsScreen() }
@@ -123,7 +123,8 @@ enum class DefaultPages(val res: Int) {
     Library(R.string.library),
     Queues(R.string.queue_label),
     Facets(R.string.facets),
-    OnlineSearch(R.string.add_feed_label),
+    Search(R.string.search_label),
+//    OnlineSearch(R.string.add_feed_label),
     Statistics(R.string.statistics_label);
 
     companion object {
@@ -132,7 +133,8 @@ enum class DefaultPages(val res: Int) {
                 Library.name -> ac.mdiq.podcini.ui.screens.Library
                 Queues.name -> Queues()
                 Facets.name -> Facets()
-                OnlineSearch.name -> FindFeeds
+                Search.name -> ac.mdiq.podcini.ui.screens.Search
+//                OnlineSearch.name -> FindFeeds
                 Statistics.name -> ac.mdiq.podcini.ui.screens.Statistics
                 else -> ac.mdiq.podcini.ui.screens.Library
             }

@@ -29,7 +29,7 @@ import ac.mdiq.podcini.ui.compose.confirm
 import ac.mdiq.podcini.ui.compose.episodeForInfo
 import ac.mdiq.podcini.ui.screens.Facets
 import ac.mdiq.podcini.ui.screens.FeedDetails
-import ac.mdiq.podcini.ui.screens.FindFeeds
+import ac.mdiq.podcini.ui.screens.OnlineSearch
 import ac.mdiq.podcini.ui.screens.Library
 import ac.mdiq.podcini.ui.screens.MainScreen
 import ac.mdiq.podcini.ui.screens.OnlineFeed
@@ -39,7 +39,7 @@ import ac.mdiq.podcini.ui.screens.Search
 import ac.mdiq.podcini.ui.screens.SheetPos
 import ac.mdiq.podcini.ui.screens.Statistics
 import ac.mdiq.podcini.ui.screens.navTo
-import ac.mdiq.podcini.ui.screens.searchFeedsOnline
+import ac.mdiq.podcini.ui.screens.setFeedsSearcherAndText
 import ac.mdiq.podcini.ui.screens.setSearchTerms
 import ac.mdiq.podcini.ui.screens.sheetState
 import ac.mdiq.podcini.utils.CrashReportWriter.Companion.crashLogFile
@@ -373,8 +373,8 @@ class MainActivity : BaseActivity() {
             }
             intent.hasExtra(Extras.search_string.name) -> {
                 Logd(TAG) { "handleNavIntent search_string" }
-                searchFeedsOnline(query = intent.getStringExtra(Extras.search_string.name))
-                navTo(FindFeeds)
+                setFeedsSearcherAndText(query = intent.getStringExtra(Extras.search_string.name))
+                navTo(OnlineSearch())
             }
             intent.getBooleanExtra(Extras.open_player.name, false) -> {
                 Logd(TAG) { "handleNavIntent open_player" }
@@ -387,7 +387,7 @@ class MainActivity : BaseActivity() {
                     "Queues" -> Queues()
                     "Facets" -> Facets()
                     "library" -> Library
-                    "FindFeeds" -> FindFeeds
+                    "FindFeeds" -> OnlineSearch()
                     "Statistics" -> Statistics
                     else -> Library
                 }

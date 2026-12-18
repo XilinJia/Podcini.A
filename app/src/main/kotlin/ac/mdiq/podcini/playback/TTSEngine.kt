@@ -3,9 +3,7 @@ package ac.mdiq.podcini.playback
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
 import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
-import ac.mdiq.podcini.utils.NetworkUtils
 import ac.mdiq.podcini.storage.database.realm
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.Episode
@@ -21,6 +19,9 @@ import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logs
 import ac.mdiq.podcini.utils.Logt
+import ac.mdiq.podcini.utils.NetworkUtils.fetchHtmlSource
+import ac.mdiq.podcini.utils.NetworkUtils.isMediaLink
+import ac.mdiq.podcini.utils.NetworkUtils.limitDepth
 import android.media.MediaMetadataRetriever
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -94,7 +95,7 @@ object TTSEngine {
                 2 -> {
                     if (item.transcript == null) {
                         val url = item.link!!
-                        val htmlSource = NetworkUtils.fetchHtmlSource(url)
+                        val htmlSource =fetchHtmlSource(url)
                         val article = Readability4J(item.link!!, htmlSource).parse()
                         readerText = article.textContent ?: ""
                         item = upsert(item) { it.setTranscriptIfLonger(article.contentWithDocumentsCharsetOrUtf8) }
@@ -149,11 +150,13 @@ object TTSEngine {
                 1 -> readerText = item.description?.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
                 2 -> {
                     if (item.transcript == null) {
-                        val url = item.link!!
-                        val htmlSource = NetworkUtils.fetchHtmlSource(url)
-                        val article = Readability4J(item.link!!, htmlSource).parse()
-                        readerText = article.textContent
-                        item = upsertBlk(item) { it.setTranscriptIfLonger(article.contentWithDocumentsCharsetOrUtf8) }
+                        val link = item.link!!
+                        val article = if (link.isBlank() || isMediaLink(link)) null else {
+                            val htmlSource = fetchHtmlSource(link)
+                            if (htmlSource.isEmpty()) null else try { Readability4J(link, limitDepth(htmlSource, link)).parse() } catch (e: StackOverflowError) { Loge(TAG, "HTML too deeply nested: $link"); null }
+                        }
+                        readerText = article?.textContent
+                        item = upsertBlk(item) { it.setTranscriptIfLonger(article?.contentWithDocumentsCharsetOrUtf8) }
                         Logd(TAG) { "readability4J: ${readerText?.substring(max(0, readerText.length - 100), readerText.length)}" }
                     } else readerText = item.transcript!!.parseAsHtml(HtmlCompat.FROM_HTML_MODE_COMPACT).toString()
                 }

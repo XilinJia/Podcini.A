@@ -51,7 +51,7 @@ import kotlin.use
 
 private const val TAG = "LocalFeeds"
 
-suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf()) {
+suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf(), volumeId: Long = -1) {
     try {
         for (f in feedsExist) {
             Logd(TAG) { "loadLocalFolder check for feed: ${f.title}" }
@@ -70,7 +70,6 @@ suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf()) {
         val file = uri.toUF()
         val feeds = mutableListOf<Feed>()
         val volumes = mutableListOf<Volume>()
-
         val context = PodciniApp.getAppContext()
 
         suspend fun traverseDirectory(directory: UnifiedFile?, parentId: Long = -1) {
@@ -116,7 +115,7 @@ suspend fun loadLocalFolder(uri: Uri, feedsExist: List<Feed> = listOf()) {
             }
         }
 
-        traverseDirectory(file)
+        traverseDirectory(file, parentId = volumeId)
 
         if (volumes.isNotEmpty()) {
             allVolumes += volumes

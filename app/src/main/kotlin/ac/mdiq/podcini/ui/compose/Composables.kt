@@ -405,7 +405,8 @@ fun ConfirmDialog(titleRes: Int, message: String, showDialog: MutableState<Boole
 @Composable
 fun SearchBarRow(hintTextRes: Int, defaultText: String, modifier: Modifier = Modifier, history: List<String> = listOf(), performSearch: (String) -> Unit) {
     var showHistory by remember { mutableStateOf(false) }
-    val queryText = rememberTextFieldState(initialText = defaultText)
+//    val queryText = rememberTextFieldState(initialText = defaultText)
+    val queryText = remember(defaultText) { TextFieldState(defaultText) }
     DropdownMenu(expanded = showHistory, onDismissRequest = { showHistory = false }) {
         for (i in history.indices) {
             DropdownMenuItem(text = { Text(history[i]) },

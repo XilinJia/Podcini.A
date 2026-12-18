@@ -26,7 +26,7 @@
         android:enabled="true"
         android:icon="@drawable/outline_cloud_download_24"
         android:shortcutId="FindFeeds"
-        android:shortcutShortLabel="@string/add_feed_label">
+        android:shortcutShortLabel="@string/search_feeds_online">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetClass="ac.mdiq.podcini.activity.MainActivity">
