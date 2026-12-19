@@ -106,7 +106,6 @@
     <string name="ask_remove_clip">Klipi kaldırmak istiyor musunuz: %1$s ?</string>
     <string name="marks">İşaretler</string>
     <string name="ask_remove_mark">İşareti kaldırmak istiyor musunuz: %1$s ?</string>
-    <string name="play_mark_msg">Bölüm oynatıldığında işaret aranabilir.</string>
 
     <string name="description_label">Açıklama</string>
 

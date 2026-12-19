@@ -33,8 +33,8 @@ class EpisodesProgressWriter : ExportWriter {
         Logd(TAG) { "Starting to write document" }
         val queuedEpisodeActions: MutableList<EpisodeAction> = mutableListOf()
         val pausedItems = getEpisodes(EpisodeFilter(EpisodeFilter.States.paused.name), EpisodeSortOrder.DATE_DESC, copy = false)
-        val readItems = getEpisodes(EpisodeFilter(EpisodeFilter.States.PLAYED.name), EpisodeSortOrder.DATE_DESC, copy = false)
-        val favoriteItems = getEpisodes(EpisodeFilter(EpisodeFilter.States.superb.name), EpisodeSortOrder.DATE_DESC, copy = false)
+        val readItems = getEpisodes(EpisodeFilter(EpisodeFilter.PlayStatus.PLAYED.name), EpisodeSortOrder.DATE_DESC, copy = false)
+        val favoriteItems = getEpisodes(EpisodeFilter(EpisodeFilter.RatingState.superb.name), EpisodeSortOrder.DATE_DESC, copy = false)
         val comItems = mutableSetOf<Episode>()
         comItems.addAll(pausedItems)
         comItems.addAll(readItems)
@@ -83,7 +83,7 @@ class FavoritesWriter : ExportWriter {
         val templateParts = template.split("\\{FEEDS\\}".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
         val favTemplate = context.assets.open(FAVORITE_TEMPLATE).asSource().buffered().use { it.readString() }
         val feedTemplate = context.assets.open(FEED_TEMPLATE).asSource().buffered().use { it.readString() }
-        val allFavorites = getEpisodes(EpisodeFilter(EpisodeFilter.States.superb.name), EpisodeSortOrder.DATE_DESC, copy = false)
+        val allFavorites = getEpisodes(EpisodeFilter(EpisodeFilter.RatingState.superb.name), EpisodeSortOrder.DATE_DESC, copy = false)
         val favoritesByFeed: MutableMap<Long, MutableList<Episode>> = mutableMapOf()
         for (item in allFavorites) item.feedId?.let { feedId -> favoritesByFeed.getOrPut(feedId) { mutableListOf() }.add(item) }
         writer.sink(append = false).buffer().use { sink ->

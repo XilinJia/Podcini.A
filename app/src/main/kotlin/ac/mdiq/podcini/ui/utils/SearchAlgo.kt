@@ -1,5 +1,6 @@
 package ac.mdiq.podcini.ui.utils
 
+import ac.mdiq.podcini.R
 import ac.mdiq.podcini.storage.database.realm
 import ac.mdiq.podcini.storage.model.Episode
 import ac.mdiq.podcini.storage.model.Feed
@@ -7,7 +8,6 @@ import ac.mdiq.podcini.storage.model.PAFeed
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.sortPairOf
 import ac.mdiq.podcini.ui.compose.NonlazyGrid
-import ac.mdiq.podcini.ui.screens.SearchBy
 import ac.mdiq.podcini.utils.Logd
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,20 +26,39 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.xilinjia.krdb.notifications.ResultsChange
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 
-class SearchAlgo {
+enum class SearchBy(val nameRes: Int) {
+    TITLE(R.string.title),
+    DESCRIPTION(R.string.description_label),
+    COMMENT(R.string.comments),
+    AUTHOR(R.string.author),
+    CHAPTERS(R.string.chapters_label),
+    TRANSCRIPTS(R.string.transcript),
+    MARKS(R.string.marks)
+}
+
+class SearchAlgo(val excluded: Set<SearchBy>) {
     private val TAG = "SearchAlgo"
-    private val searchBIES = SearchBy.entries.toMutableSet()
-    fun setSearchByAll() {
-        searchBIES.addAll(SearchBy.entries)
-    }
-    fun isSelected(by: SearchBy) = searchBIES.contains(by)
-    private fun setSelected(by: SearchBy, selected: Boolean) {
-        if (selected) searchBIES.add(by) else searchBIES.remove(by)
+    val searchBySet = MutableStateFlow<Set<SearchBy>>(emptySet())
+
+    init {
+        searchBySet.update { SearchBy.entries.filter { it !in excluded }.toSet() }
     }
 
-    fun contains(s: String): String {
+    fun setSearchByAll() {
+        searchBySet.update { SearchBy.entries.filter { it !in excluded }.toSet() }
+    }
+
+    fun isSelected(by: SearchBy) = searchBySet.value.contains(by)
+
+    private fun setSelected(by: SearchBy, selected: Boolean) {
+        if (selected) searchBySet.update { it + by } else searchBySet.update { it - by }
+    }
+
+    private fun contains(s: String): String {
         return if (s.startsWith('-')) {
             val s1 = s.substring(1).trim()
             "contains[c] '$s1'"
@@ -73,6 +92,24 @@ class SearchAlgo {
                 if (!isStart) sb1.append(if (exl) " AND " else " OR ")
                 if (exl) sb1.append("NOT ")
                 sb1.append("(comment $command)")
+                isStart = false
+            }
+            if (isSelected(SearchBy.CHAPTERS)) {
+                if (!isStart) sb1.append(if (exl) " AND " else " OR ")
+                if (exl) sb1.append("NOT ")
+                sb1.append("(chapters.title $command)")
+                isStart = false
+            }
+            if (isSelected(SearchBy.TRANSCRIPTS)) {
+                if (!isStart) sb1.append(if (exl) " AND " else " OR ")
+                if (exl) sb1.append("NOT ")
+                sb1.append("(captionCues.text $command)")
+                isStart = false
+            }
+            if (isSelected(SearchBy.MARKS)) {
+                if (!isStart) sb1.append(if (exl) " AND " else " OR ")
+                if (exl) sb1.append("NOT ")
+                sb1.append("(marks.note $command)")
             }
             if (sb1.isEmpty()) continue
             sb.append("(")
@@ -89,7 +126,7 @@ class SearchAlgo {
         return queryString
     }
 
-    fun feedQueryString(queryWords: List<String>): String {
+    private fun feedQueryString(queryWords: List<String>): String {
         val sb = StringBuilder()
         for (i in queryWords.indices) {
             var isStart = true
@@ -131,7 +168,7 @@ class SearchAlgo {
         return sb.toString()
     }
 
-    fun paFeedsQueryString(queryWords: List<String>): String {
+    private fun paFeedsQueryString(queryWords: List<String>): String {
         val sb = StringBuilder()
         for (i in queryWords.indices) {
             var isStart = true
@@ -183,10 +220,11 @@ class SearchAlgo {
     }
 
     @Composable
-    fun SearchByGrid(exl: Set<SearchBy> = setOf()) {
-        NonlazyGrid(columns = 2, itemCount = SearchBy.entries.size) { index ->
-            val c = SearchBy.entries[index]
-            if (c !in exl) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp)) {
+    fun SearchByGrid() {
+        val entryList = remember(excluded.size) { SearchBy.entries.filter { it !in excluded } }
+        NonlazyGrid(columns = 2, itemCount = entryList.size) { index ->
+            val c = entryList[index]
+            if (c !in excluded) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp)) {
                 var isChecked by remember { mutableStateOf(isSelected(c)) }
                 Checkbox(checked = isChecked,
                     onCheckedChange = { newValue ->

@@ -1,0 +1,9 @@
+* CaptionCue are included in transfering to other devices
+* in Search for episodes, Transcript, Chpaters, Marks are added to search criteria
+* in Search screen
+	* feeds and episodes have separate critirea settings
+	* search reacts to critirea changes
+	* added InfoBar to show active critirea
+* added Chaptered mode in Facets
+* in Episode filters, added accessibility
+* in EpisodeInfo of not current media, tap on a mark plays the media at the mark

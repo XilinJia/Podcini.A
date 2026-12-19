@@ -736,9 +736,12 @@ abstract class BasePlayer {
                     val action = item.feed?.autoDeleteAction
                     val shouldAutoDelete = (action == AutoDeleteAction.ALWAYS || (action == AutoDeleteAction.GLOBAL && item.feed != null && allowForAutoDelete(item.feed!!)))
                     val isDeletable = (!appPrefsFlow!!.value.favoriteKeepsEpisode || (item.rating < Rating.GOOD.code && item.playState != EpisodeState.AGAIN.code && item.playState != EpisodeState.FOREVER.code))
-                    if (shouldAutoDelete && isDeletable) item = deleteMedia(item)
-                    if (appPrefsFlow!!.value.deleteRemovesFromQueue) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
-                } else if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
+                    if (shouldAutoDelete && isDeletable) {
+                        item = deleteMedia(item)
+                        if (appPrefsFlow!!.value.deleteRemovesFromQueue) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
+                    }
+                }
+                if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
             }
         }
     }

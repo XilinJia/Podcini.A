@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 172
-        versionName = "12.28.0"
+        versionCode = 173
+        versionName = "12.29.0"
 
         ndkVersion = "30.0.16248370"
 
@@ -215,20 +215,20 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-tooling-preview")
 
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:2.11.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
     implementation("androidx.navigation3:navigation3-ui:1.2.2")
 
     implementation("androidx.annotation:annotation:1.11.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("androidx.concurrent:concurrent-futures-ktx:1.3.0")
 
-    implementation("androidx.car.app:app:1.7.0")
+    implementation("androidx.car.app:app:1.8.0")
 
     implementation("androidx.glance:glance-appwidget:1.2.0")
 

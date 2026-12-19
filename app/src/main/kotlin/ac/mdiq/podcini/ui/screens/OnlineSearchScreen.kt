@@ -417,7 +417,7 @@ fun NewSearchScreen(modeName: String = OnlineSearchTabs.Feeds.name) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(topBar = { TopBar() }) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                Text(context.getString(R.string.search_powered_by, if (vm.selectedTab == OnlineSearchTabs.Feeds) feedSearcher.name else vm.mediaSearcherNames), color = Color.Black, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).background(Color.LightGray))
+                Text(stringResource(R.string.search_powered_by, if (vm.selectedTab == OnlineSearchTabs.Feeds) feedSearcher.name?:"" else vm.mediaSearcherNames), color = Color.Black, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).background(Color.LightGray))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     OnlineSearchTabs.entries.forEach { tab ->
                         val count = when (tab) {

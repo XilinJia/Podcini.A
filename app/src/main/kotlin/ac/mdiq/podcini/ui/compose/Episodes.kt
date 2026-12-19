@@ -64,8 +64,8 @@ import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.sync.SynchronizationSettings.isSyncProviderConnected
 import ac.mdiq.podcini.sync.model.EpisodeAction
 import ac.mdiq.podcini.sync.queue.SynchronizationQueueSink
-import ac.mdiq.podcini.ui.screens.SearchBy
 import ac.mdiq.podcini.ui.utils.SearchAlgo
+import ac.mdiq.podcini.ui.utils.SearchBy
 import ac.mdiq.podcini.ui.utils.ShownotesCleaner
 import ac.mdiq.podcini.ui.utils.ShownotesWebView
 import ac.mdiq.podcini.utils.EventFlow
@@ -716,7 +716,11 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                         if (!theatres[1].mPlayerFlow.value!!.isPlaying) theatres[1].mPlayerFlow.value?.play()
                         theatres[1].mPlayerFlow.value?.seekTo(mark.timestamp.toInt())
                     }
-                    else -> Logt(TAG, context.getString(R.string.play_mark_msg))
+                    else -> {
+                        theatres[0].mPlayerFlow.value?.pause(false)
+                        val episode_ = upsertBlk(episode) { it.position = mark.timestamp.toInt() }
+                        PlaybackStarter(episode_).shouldStreamThisTime(episode_.fileUrl == null).start(0)
+                    }
                 }
             }
             if (showDetails) {
@@ -1347,10 +1351,9 @@ fun EpisodesFilterDialog(filter_: EpisodeFilter, disabledSet: MutableSet<Episode
                 var selectNone by remember { mutableStateOf(false) }
                 Column(modifier = Modifier.fillMaxWidth()) {
                     var expandRow by remember { mutableStateOf(false) }
-                    val searchAlgo = remember { SearchAlgo() }
+                    val searchAlgo = remember { SearchAlgo(setOf(SearchBy.AUTHOR)) }
                     var queryText by remember { mutableStateOf(filter.extractText()) }
                     var showSearchBy by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) { searchAlgo.setSearchByAll() }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
                         Text(stringResource(R.string.text_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (queryText.isBlank()) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
                         Spacer(Modifier.width(20.dp))
@@ -1369,7 +1372,7 @@ fun EpisodesFilterDialog(filter_: EpisodeFilter, disabledSet: MutableSet<Episode
                             queryText = query
                             onFilterChanged(filter)
                         }
-                        if (showSearchBy) searchAlgo.SearchByGrid(setOf(SearchBy.AUTHOR))
+                        if (showSearchBy) searchAlgo.SearchByGrid()
                     }
                 }
                 if (appAttribs.episodeTagSet.isNotEmpty()) {

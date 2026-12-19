@@ -139,11 +139,12 @@
     <string name="chapters_label">Chapters</string>
     <string name="refetch_chapters">Refetch chapters</string>
 
+    <string name="captions">Captions</string>
+
     <string name="clips">Clips</string>
     <string name="ask_remove_clip">Do you want to remove clip: %1$s ?</string>
     <string name="marks">Marks</string>
     <string name="ask_remove_mark">Do you want to remove mark: %1$s ?</string>
-    <string name="play_mark_msg">The mark can be sought to when the episode is being played.</string>
 
     <string name="send_to_device">Send to device</string>
     <string name="send_to_device_sum">Start the receiver first. Ensure the broadcast port number is the same as that on the receiver. If "Remove local" is not checked, feed will be archived on local device.</string>
@@ -364,6 +365,10 @@
 
     <string name="media_type">Media type</string>
     <string name="unknown">Unknown</string>
+    <string name="available">Available</string>
+    <string name="membership">Membership</string>
+    <string name="paid">Paid</string>
+    <string name="upcoming">Upcoming</string>
 
     <string name="locale_note">Your app is not running in default locales of {en, en-US, en-GB} and has not been set with a preferred language. To properly play external media, set your preferred languages in Settings->Playback.</string>
 
@@ -835,6 +840,9 @@
 
     <!-- Search -->
 
+    <string name="search_episode_by">Search episodes by</string>
+    <string name="search_feeds_by">Search feeds by</string>
+
     <string name="search_label">Search</string>
     <string name="search_hint">delimit by , prefix with - to exclude</string>
     <string name="search_case_insensitive">Search case insensitive</string>
@@ -1058,6 +1066,8 @@
     <string name="All">All</string>
 
     <string name="player_in_drawer">Player UI in the drawer. Click to restore.</string>
+
+    <string name="search_by">Search by %1$s</string>
 
     <string name="search_powered_by">Results by %1$s</string>
     <string name="select_country">Select country</string>

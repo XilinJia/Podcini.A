@@ -1,6 +1,7 @@
 package ac.mdiq.podcini.storage.model
 
 import io.github.xilinjia.krdb.types.EmbeddedRealmObject
+import kotlinx.serialization.Serializable
 
 class CaptionCue: EmbeddedRealmObject {
     // TODO: add index
@@ -41,3 +42,26 @@ class CaptionCue: EmbeddedRealmObject {
         return result
     }
 }
+
+@Serializable
+data class CaptionCueDTO(
+    var startMs: Long = 0,
+    var endMs: Long = 0,
+    var speaker: String = "",
+    var text: String = ""
+)
+
+fun CaptionCueDTO.toCaptionCue() = CaptionCue().apply {
+    val dto = this@toCaptionCue
+    startMs = dto.startMs
+    endMs = dto.endMs
+    speaker = dto.speaker
+    text = dto.text
+}
+
+fun CaptionCue.toDTO() = CaptionCueDTO(
+    startMs = this.startMs,
+    endMs = this.endMs,
+    speaker = this.speaker,
+    text = this.text
+)

@@ -26,6 +26,7 @@ import ac.mdiq.podcini.ui.compose.buttonColor
 import ac.mdiq.podcini.ui.compose.episodeForInfo
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.ui.utils.SearchAlgo
+import ac.mdiq.podcini.ui.utils.SearchBy
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.Loge
 import ac.mdiq.podcini.utils.Logt
@@ -76,6 +77,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -105,6 +107,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -139,7 +142,8 @@ enum class SearchTabs(val titleRes: Int) {
 }
 
 class SearchVM: ViewModel() {
-    val algo = SearchAlgo()
+    val episodeAlgo = SearchAlgo(setOf())
+    val feedAlgo = SearchAlgo(setOf(SearchBy.CHAPTERS, SearchBy.TRANSCRIPTS, SearchBy.MARKS))
 
     internal var pafeeds by mutableStateOf<List<PAFeed>>(listOf())
     internal var feeds by mutableStateOf<List<Feed>>(listOf())
@@ -150,23 +154,24 @@ class SearchVM: ViewModel() {
 
     var listIdentity by mutableStateOf("")
 
-    init {
-        Logd(TAG) { "init $curSearchString" }
-        algo.setSearchByAll()
-    }
-
     data class Triplet(val episodes: Flow<ResultsChange<Episode>>, val feeds: List<Feed>, val pafeeds: List<PAFeed>)
 
-    val episodesFlow: StateFlow<List<Episode>> = snapshotFlow { Pair(curSearchString, episodeSortOrder) }.flatMapLatest { [queryText, order] ->
+    var episodesBy by mutableStateOf(setOf<SearchBy>())
+    var feedsBy by mutableStateOf(setOf<SearchBy>())
+
+    val episodesFlow: StateFlow<List<Episode>> = combine(episodeAlgo.searchBySet, feedAlgo.searchBySet, snapshotFlow { Pair(curSearchString, episodeSortOrder) }){a,b,c-> Triple(a, b, c) }.flatMapLatest { [a, b, c] ->
+        episodesBy = a
+        feedsBy = b
+        val [queryText, order] = c
         val results_ = withContext(Dispatchers.IO) {
             if (queryText.isEmpty()) Triplet(emptyFlow(), listOf(), listOf())
             else {
                 val queryWords = (if (queryText.contains(",")) queryText.split(",").map { it.trim() } else queryText.split("\\s+".toRegex())).dropWhile { it.isEmpty() }
                 listIdentity = "Search.${queryWords.joinToString()}"
                 try {
-                    val items = algo.searchEpisodes(0L, queryWords, sortBY = order)
-                    val feeds = algo.searchFeeds(queryWords)
-                    val pafeeds = algo.searchPAFeeds(queryWords)
+                    val items = episodeAlgo.searchEpisodes(0L, queryWords, sortBY = order)
+                    val feeds = feedAlgo.searchFeeds(queryWords)
+                    val pafeeds = episodeAlgo.searchPAFeeds(queryWords)
                     Triplet(items, feeds, pafeeds)
                 } catch (e: Exception) {
                     Loge(TAG, e, "Search failed")
@@ -190,6 +195,7 @@ class SearchVM: ViewModel() {
 fun SearchScreen() {
     val lifecycleOwner = LocalLifecycleOwner.current
     val drawerController = LocalDrawerController.current
+    val context by rememberUpdatedState(LocalContext.current)
     val scope = rememberCoroutineScope()
     val vm: SearchVM = viewModel()
     var swipeActions by remember { mutableStateOf(SwipeActions(TAG)) }
@@ -221,7 +227,14 @@ fun SearchScreen() {
     var showSortDialog by remember { mutableStateOf(false) }
     if (showSortDialog) EpisodeSortDialog(initOrder = vm.episodeSortOrder, onDismiss = { showSortDialog = false }) { order -> vm.episodeSortOrder = order ?: EpisodeSortOrder.DATE_DESC }
     var showSearchBy by remember { mutableStateOf(false) }
-    if (showSearchBy) CommonPopupCard(onDismiss = { showSearchBy = false} ) { vm.algo.SearchByGrid() }
+    if (showSearchBy) CommonPopupCard(onDismiss = { showSearchBy = false} ) {
+        Column {
+            Text(stringResource(R.string.search_episode_by))
+            vm.episodeAlgo.SearchByGrid()
+            Text(stringResource(R.string.search_feeds_by))
+            vm.feedAlgo.SearchByGrid()
+        }
+    }
 
     @Composable
     fun TopBar() {
@@ -268,6 +281,8 @@ fun SearchScreen() {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(topBar = { TopBar() }) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding).fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                val searchBY = remember(vm.selectedTab, vm.feedsBy.size, vm.episodesBy.size) { if (vm.selectedTab == SearchTabs.Feeds) vm.feedsBy.joinToString { context.getString(it.nameRes) } else vm.episodesBy.joinToString { context.getString(it.nameRes) } }
+                Text("${stringResource(R.string.by)}: $searchBY", color = Color.Black, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).background(Color.LightGray))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                     SearchTabs.entries.forEach { tab ->
                         val count = when (tab) {
@@ -355,13 +370,6 @@ fun SearchScreen() {
         }
         if (episodeForInfo != null) EpisodeScreen(episodeForInfo!!, listFlow = vm.episodesFlow, allowOpenFeed = true)
     }
-}
-
-enum class SearchBy(val nameRes: Int) {
-    TITLE(R.string.title),
-    DESCRIPTION(R.string.description_label),
-    COMMENT(R.string.comments),
-    AUTHOR(R.string.author),
 }
 
 //    private fun showInputMethod(view: View) {

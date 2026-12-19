@@ -24,6 +24,8 @@ import ac.mdiq.podcini.storage.model.FROZEN_VOLUME_ID
 import ac.mdiq.podcini.storage.model.FacetsPrefs
 import ac.mdiq.podcini.storage.model.Feed
 import ac.mdiq.podcini.storage.specs.EpisodeFilter
+import ac.mdiq.podcini.storage.specs.EpisodeFilter.PlayStatus
+import ac.mdiq.podcini.storage.specs.EpisodeFilter.RatingState
 import ac.mdiq.podcini.storage.specs.EpisodeFilter.States
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.reorderWith
@@ -141,7 +143,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 enum class QuickAccess {
-    New, Planned, Repeats, Due, Liked, Todos, Timers, Commented, Tagged, Recorded, Queued, Downloaded, Captions, Transcript, History, Archived, Frozen, All, Custom, None;
+    New, Planned, Repeats, Due, Liked, Todos, Timers, Commented, Tagged, Recorded, Queued, Downloaded, Chaptered, Captions, Transcript, History, Archived, Frozen, All, Custom, None;
 }
 
 var facetsMode by mutableStateOf(QuickAccess.None)
@@ -218,7 +220,7 @@ class FacetsVM(modeName_: String): ViewModel() {
         val realmFlow = when (facetsMode) {
             QuickAccess.New -> {
                 listIdentity += ".${sortOrder.name}"
-                val f = EpisodeFilter(States.NEW.name).add(filter)
+                val f = EpisodeFilter(EpisodeFilter.PlayStatus.NEW.name).add(filter)
                 date?.let {
                     val f1 = EpisodeFilter(States.between.name)
                     f1.pubDateFloor = it.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
@@ -231,12 +233,12 @@ class FacetsVM(modeName_: String): ViewModel() {
             QuickAccess.Planned -> {
                 listIdentity += ".${sortOrder.name}"
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.SOON.name, States.LATER.name).add(filter), sortOrder)
+                getEpisodesAsListFlow(EpisodeFilter(PlayStatus.SOON.name, PlayStatus.LATER.name).add(filter), sortOrder)
             }
             QuickAccess.Repeats -> {
                 listIdentity += ".${sortOrder.name}"
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.AGAIN.name, States.FOREVER.name).add(filter), sortOrder)
+                getEpisodesAsListFlow(EpisodeFilter(PlayStatus.AGAIN.name, PlayStatus.FOREVER.name).add(filter), sortOrder)
             }
             QuickAccess.Due -> {
                 listIdentity += ".${sortOrder.name}"
@@ -251,7 +253,7 @@ class FacetsVM(modeName_: String): ViewModel() {
             QuickAccess.Liked -> {
                 listIdentity += ".${sortOrder.name}"
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
-                getEpisodesAsListFlow(EpisodeFilter(States.good.name, States.superb.name).add(filter), sortOrder)
+                getEpisodesAsListFlow(EpisodeFilter(RatingState.good.name, RatingState.superb.name).add(filter), sortOrder)
             }
             QuickAccess.Commented -> {
                 listIdentity += ".${sortOrder.name}"
@@ -285,6 +287,11 @@ class FacetsVM(modeName_: String): ViewModel() {
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
                 getEpisodesAsListFlow(EpisodeFilter(States.has_clips.name, States.has_marks.name, andOr = "OR"), sortOrder)
             }
+            QuickAccess.Chaptered -> {
+                listIdentity += ".${sortOrder.name}"
+                incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
+                getEpisodesAsListFlow(EpisodeFilter(States.has_chapters.name), sortOrder)
+            }
             QuickAccess.Captions -> {
                 listIdentity += ".${sortOrder.name}"
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)
@@ -296,7 +303,7 @@ class FacetsVM(modeName_: String): ViewModel() {
                 getEpisodesAsListFlow(EpisodeFilter(States.has_transcript.name), sortOrder)
             }
             QuickAccess.Queued -> {
-                val qstr = EpisodeFilter(States.QUEUE.name).add(filter).queryString()
+                val qstr = EpisodeFilter(PlayStatus.QUEUE.name).add(filter).queryString()
                 val ids = inQueueEpisodeIdSet()
                 listIdentity += ".${sortOrder.name}"
                 incSortConds = listOf(EpisodeSortOrder.FEED_TITLE_ASC, EpisodeSortOrder.FEED_TITLE_DESC, EpisodeSortOrder.FEED_SCORE_ASC, EpisodeSortOrder.FEED_SCORE_DESC, EpisodeSortOrder.FEED_SCORE_COUNT_ASC, EpisodeSortOrder.FEED_SCORE_COUNT_DESC)

@@ -735,6 +735,8 @@ data class EpisodeDTO(
     val pubDate: Long = 0,
     val imageUrl: String? = null,
 
+    var captionCues: List<CaptionCueDTO> = listOf(),
+
     var chapters: List<ChapterDTO> = listOf(),
 
     val duration: Int = 0,
@@ -779,6 +781,7 @@ fun Episode.toDTO() = EpisodeDTO(
     pubDate = this.pubDate,
     imageUrl = this.images.firstOrNull()?.href,
 
+    captionCues = this.captionCues.map { it.toDTO() },
     chapters = this.chapters.map { it.toDTO() },
 
     duration = this.duration,
@@ -819,6 +822,7 @@ fun Episode.toBasicDTO() = EpisodeDTO(
     pubDate = this.pubDate,
     imageUrl = this.images.firstOrNull()?.href,
 
+    captionCues = this.captionCues.map { it.toDTO() },
     chapters = this.chapters.map { it.toDTO() },
 
     duration = this.duration,
@@ -853,6 +857,7 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
         if (it.pubDate == 0L) it.pubDate = dto.pubDate
         if (it.images.isEmpty() && !dto.imageUrl.isNullOrBlank()) it.addImage(Image(dto.imageUrl))
 
+        it.captionCues = dto.captionCues.map { it.toCaptionCue() }.toRealmList()
         it.chapters = dto.chapters.map {c-> c.toChapter() }.toRealmList()
 
         if (it.duration == 0) it.duration = dto.duration

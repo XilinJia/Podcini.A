@@ -108,9 +108,9 @@ private suspend fun assembleCandidates(feeds_: List<Feed>?, candidates: MutableS
             val dlFilter = if (dl) {
                 if (f.countingPlayed) EpisodeFilter(EpisodeFilter.States.downloaded.name)
                 else EpisodeFilter(EpisodeFilter.States.downloaded.name,
-                    EpisodeFilter.States.UNPLAYED.name, EpisodeFilter.States.QUEUE.name,
-                    EpisodeFilter.States.PROGRESS.name, EpisodeFilter.States.SKIPPED.name)
-            } else EpisodeFilter(EpisodeFilter.States.QUEUE.name)
+                    EpisodeFilter.PlayStatus.UNPLAYED.name, EpisodeFilter.PlayStatus.QUEUE.name,
+                    EpisodeFilter.PlayStatus.PROGRESS.name, EpisodeFilter.PlayStatus.SKIPPED.name)
+            } else EpisodeFilter(EpisodeFilter.PlayStatus.QUEUE.name)
             val downloadedCount = if (dl) getEpisodesCount(dlFilter, f.id) else {
                 if (f.queue == null) 0
                 else {

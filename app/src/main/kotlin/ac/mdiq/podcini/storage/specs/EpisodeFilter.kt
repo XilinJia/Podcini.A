@@ -1,6 +1,7 @@
 package ac.mdiq.podcini.storage.specs
 
 import ac.mdiq.podcini.R
+import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.utils.Logd
 
@@ -115,30 +116,39 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
         assembleSubQueries(mediaTypeQuerys)
 
         val ratingQuerys = mutableListOf<String>()
-        if (propertySet.contains(States.unrated.name)) ratingQuerys.add(" rating == ${Rating.UNRATED.code} ")
-        if (propertySet.contains(States.trash.name)) ratingQuerys.add(" rating == ${Rating.TRASH.code} ")
-        if (propertySet.contains(States.bad.name)) ratingQuerys.add(" rating == ${Rating.BAD.code} ")
-        if (propertySet.contains(States.neutral.name)) ratingQuerys.add(" rating == ${Rating.OK.code} ")
-        if (propertySet.contains(States.good.name)) ratingQuerys.add(" rating == ${Rating.GOOD.code} ")
-        if (propertySet.contains(States.superb.name)) ratingQuerys.add(" rating == ${Rating.SUPER.code} ")
+        if (propertySet.contains(RatingState.unrated.name)) ratingQuerys.add(" rating == ${Rating.UNRATED.code} ")
+        if (propertySet.contains(RatingState.trash.name)) ratingQuerys.add(" rating == ${Rating.TRASH.code} ")
+        if (propertySet.contains(RatingState.bad.name)) ratingQuerys.add(" rating == ${Rating.BAD.code} ")
+        if (propertySet.contains(RatingState.neutral.name)) ratingQuerys.add(" rating == ${Rating.OK.code} ")
+        if (propertySet.contains(RatingState.good.name)) ratingQuerys.add(" rating == ${Rating.GOOD.code} ")
+        if (propertySet.contains(RatingState.superb.name)) ratingQuerys.add(" rating == ${Rating.SUPER.code} ")
         assembleSubQueries(ratingQuerys)
 
+        val accessibleQuerys = mutableListOf<String>()
+        if (propertySet.contains(AccessibleState.UNSET.name)) accessibleQuerys.add(" accessibility == ${Accessibility.UNSET.code} ")
+        if (propertySet.contains(AccessibleState.UNKNOWN.name)) accessibleQuerys.add(" accessibility == ${Accessibility.UNKNOWN.code} ")
+        if (propertySet.contains(AccessibleState.AVAILABLE.name)) accessibleQuerys.add(" accessibility == ${Accessibility.AVAILABLE.code} ")
+        if (propertySet.contains(AccessibleState.MEMBERSHIP.name)) accessibleQuerys.add(" accessibility == ${Accessibility.MEMBERSHIP.code} ")
+        if (propertySet.contains(AccessibleState.PAID.name)) accessibleQuerys.add(" accessibility == ${Accessibility.PAID.code} ")
+        if (propertySet.contains(AccessibleState.UPCOMING.name)) accessibleQuerys.add(" accessibility == ${Accessibility.UPCOMING.code} ")
+        assembleSubQueries(accessibleQuerys)
+
         val stateQuerys = mutableListOf<String>()
-        if (propertySet.contains(States.UNSPECIFIED.name)) stateQuerys.add(" playState == ${EpisodeState.UNSPECIFIED.code} ")
-        if (propertySet.contains(States.ERROR.name)) stateQuerys.add(" playState == ${EpisodeState.ERROR.code} ")
-        if (propertySet.contains(States.BUILDING.name)) stateQuerys.add(" playState == ${EpisodeState.BUILDING.code} ")
-        if (propertySet.contains(States.NEW.name)) stateQuerys.add(" playState == ${EpisodeState.NEW.code} ")
-        if (propertySet.contains(States.UNPLAYED.name)) stateQuerys.add(" playState == ${EpisodeState.UNPLAYED.code} ")
-        if (propertySet.contains(States.LATER.name)) stateQuerys.add(" playState == ${EpisodeState.LATER.code} ")
-        if (propertySet.contains(States.SOON.name)) stateQuerys.add(" playState == ${EpisodeState.SOON.code} ")
-        if (propertySet.contains(States.QUEUE.name)) stateQuerys.add(" playState == ${EpisodeState.QUEUE.code} ")
-        if (propertySet.contains(States.PROGRESS.name)) stateQuerys.add(" playState == ${EpisodeState.PROGRESS.code} ")
-        if (propertySet.contains(States.AGAIN.name)) stateQuerys.add(" playState == ${EpisodeState.AGAIN.code} ")
-        if (propertySet.contains(States.FOREVER.name)) stateQuerys.add(" playState == ${EpisodeState.FOREVER.code} ")
-        if (propertySet.contains(States.SKIPPED.name)) stateQuerys.add(" playState == ${EpisodeState.SKIPPED.code} ")
-        if (propertySet.contains(States.PLAYED.name)) stateQuerys.add(" playState == ${EpisodeState.PLAYED.code} ")
-        if (propertySet.contains(States.PASSED.name)) stateQuerys.add(" playState == ${EpisodeState.PASSED.code} ")
-        if (propertySet.contains(States.IGNORED.name)) stateQuerys.add(" playState == ${EpisodeState.IGNORED.code} ")
+        if (propertySet.contains(PlayStatus.UNSPECIFIED.name)) stateQuerys.add(" playState == ${EpisodeState.UNSPECIFIED.code} ")
+        if (propertySet.contains(PlayStatus.ERROR.name)) stateQuerys.add(" playState == ${EpisodeState.ERROR.code} ")
+        if (propertySet.contains(PlayStatus.BUILDING.name)) stateQuerys.add(" playState == ${EpisodeState.BUILDING.code} ")
+        if (propertySet.contains(PlayStatus.NEW.name)) stateQuerys.add(" playState == ${EpisodeState.NEW.code} ")
+        if (propertySet.contains(PlayStatus.UNPLAYED.name)) stateQuerys.add(" playState == ${EpisodeState.UNPLAYED.code} ")
+        if (propertySet.contains(PlayStatus.LATER.name)) stateQuerys.add(" playState == ${EpisodeState.LATER.code} ")
+        if (propertySet.contains(PlayStatus.SOON.name)) stateQuerys.add(" playState == ${EpisodeState.SOON.code} ")
+        if (propertySet.contains(PlayStatus.QUEUE.name)) stateQuerys.add(" playState == ${EpisodeState.QUEUE.code} ")
+        if (propertySet.contains(PlayStatus.PROGRESS.name)) stateQuerys.add(" playState == ${EpisodeState.PROGRESS.code} ")
+        if (propertySet.contains(PlayStatus.AGAIN.name)) stateQuerys.add(" playState == ${EpisodeState.AGAIN.code} ")
+        if (propertySet.contains(PlayStatus.FOREVER.name)) stateQuerys.add(" playState == ${EpisodeState.FOREVER.code} ")
+        if (propertySet.contains(PlayStatus.SKIPPED.name)) stateQuerys.add(" playState == ${EpisodeState.SKIPPED.code} ")
+        if (propertySet.contains(PlayStatus.PLAYED.name)) stateQuerys.add(" playState == ${EpisodeState.PLAYED.code} ")
+        if (propertySet.contains(PlayStatus.PASSED.name)) stateQuerys.add(" playState == ${EpisodeState.PASSED.code} ")
+        if (propertySet.contains(PlayStatus.IGNORED.name)) stateQuerys.add(" playState == ${EpisodeState.IGNORED.code} ")
         assembleSubQueries(stateQuerys)
 
         val tagsQuerys = mutableListOf<String>()
@@ -263,11 +273,10 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
                 else -> isPositive
             }
         }
-        return termPositivity.map { (term, positive) -> if (positive) term else "-$term" }.joinToString(", ")
+        return termPositivity.map { [term, positive] -> if (positive) term else "-$term" }.joinToString(", ")
     }
 
-    @Suppress("EnumEntryName")
-    enum class States {
+    enum class PlayStatus {
         UNSPECIFIED,
         ERROR,
         BUILDING,
@@ -283,7 +292,29 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
         PLAYED,
         PASSED,
         IGNORED,
+    }
 
+    @Suppress("EnumEntryName")
+    enum class RatingState {
+        unrated,
+        trash,
+        bad,
+        neutral,
+        good,
+        superb,
+    }
+
+    enum class AccessibleState {
+        UNSET,
+        UNKNOWN,
+        AVAILABLE,
+        MEMBERSHIP,
+        PAID,
+        UPCOMING;
+    }
+
+    @Suppress("EnumEntryName")
+    enum class States {
         has_chapters,
         no_chapters,
 
@@ -331,13 +362,6 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
         has_transcript,
         no_transcript,
 
-        unrated,
-        trash,
-        bad,
-        neutral,
-        good,
-        superb,
-
         title,
         title_include,
         title_exclude,
@@ -357,29 +381,37 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
 
     enum class EpisodesFilterGroup(val nameRes: Int, vararg values_: FilterProperties, val exclusive: Boolean = false) {
         RATING(R.string.rating_label,
-            FilterProperties(R.string.unrated, States.unrated.name),
-            FilterProperties(R.string.trash, States.trash.name),
-            FilterProperties(R.string.bad, States.bad.name),
-            FilterProperties(R.string.OK, States.neutral.name),
-            FilterProperties(R.string.good, States.good.name),
-            FilterProperties(R.string.Super, States.superb.name),
+            FilterProperties(R.string.unrated, RatingState.unrated.name),
+            FilterProperties(R.string.trash, RatingState.trash.name),
+            FilterProperties(R.string.bad, RatingState.bad.name),
+            FilterProperties(R.string.OK, RatingState.neutral.name),
+            FilterProperties(R.string.good, RatingState.good.name),
+            FilterProperties(R.string.Super, RatingState.superb.name),
+        ),
+        ACCESSIBILITY(R.string.accessibility,
+            FilterProperties(R.string.unspecified, AccessibleState.UNSET.name),
+            FilterProperties(R.string.unknown, AccessibleState.UNKNOWN.name),
+            FilterProperties(R.string.available, AccessibleState.AVAILABLE.name),
+            FilterProperties(R.string.membership, AccessibleState.MEMBERSHIP.name),
+            FilterProperties(R.string.paid, AccessibleState.PAID.name),
+            FilterProperties(R.string.upcoming, AccessibleState.UPCOMING.name),
         ),
         PLAY_STATE(R.string.playstate,
-            FilterProperties(R.string.unspecified, States.UNSPECIFIED.name),
-            FilterProperties(R.string.error_label, States.ERROR.name),
-            FilterProperties(R.string.building, States.BUILDING.name),
-            FilterProperties(R.string.new_label, States.NEW.name),
-            FilterProperties(R.string.unplayed, States.UNPLAYED.name),
-            FilterProperties(R.string.later, States.LATER.name),
-            FilterProperties(R.string.soon, States.SOON.name),
-            FilterProperties(R.string.in_queue, States.QUEUE.name),
-            FilterProperties(R.string.progressing, States.PROGRESS.name),
-            FilterProperties(R.string.again, States.AGAIN.name),
-            FilterProperties(R.string.forever, States.FOREVER.name),
-            FilterProperties(R.string.skipped, States.SKIPPED.name),
-            FilterProperties(R.string.played, States.PLAYED.name),
-            FilterProperties(R.string.passed, States.PASSED.name),
-            FilterProperties(R.string.ignored, States.IGNORED.name),
+            FilterProperties(R.string.unspecified, PlayStatus.UNSPECIFIED.name),
+            FilterProperties(R.string.error_label, PlayStatus.ERROR.name),
+            FilterProperties(R.string.building, PlayStatus.BUILDING.name),
+            FilterProperties(R.string.new_label, PlayStatus.NEW.name),
+            FilterProperties(R.string.unplayed, PlayStatus.UNPLAYED.name),
+            FilterProperties(R.string.later, PlayStatus.LATER.name),
+            FilterProperties(R.string.soon, PlayStatus.SOON.name),
+            FilterProperties(R.string.in_queue, PlayStatus.QUEUE.name),
+            FilterProperties(R.string.progressing, PlayStatus.PROGRESS.name),
+            FilterProperties(R.string.again, PlayStatus.AGAIN.name),
+            FilterProperties(R.string.forever, PlayStatus.FOREVER.name),
+            FilterProperties(R.string.skipped, PlayStatus.SKIPPED.name),
+            FilterProperties(R.string.played, PlayStatus.PLAYED.name),
+            FilterProperties(R.string.passed, PlayStatus.PASSED.name),
+            FilterProperties(R.string.ignored, PlayStatus.IGNORED.name),
         ),
         PUB_DATE(R.string.publish_date,
             FilterProperties(R.string.older, States.older.name),

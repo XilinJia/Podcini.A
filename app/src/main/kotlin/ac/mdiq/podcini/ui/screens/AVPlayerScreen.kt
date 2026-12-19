@@ -934,15 +934,18 @@ fun AVPlayerScreen() {
                         if (shouldSwipe) {
                             when {
                                 distance > 0 -> {
-                                    if (vm.episodeFeed?.queue != null) navTo(Queues(id = vm.episodeFeed?.queue!!.id))
-                                    else Logt(TAG, "No associated queue to go to")
+                                    if (vm.episodeFeed?.queue != null) {
+                                        navTo(Queues(id = vm.episodeFeed?.queue!!.id))
+                                        sheetState.value = SheetPos.Partial
+                                    } else Logt(TAG, "No associated queue to go to")
                                 }
                                 else -> {
-                                    if (vm.episodeFeed != null) navTo(FeedDetails(feedId = vm.episodeFeed!!.id))
-                                    else Logt(TAG, "curEpisode is not set, no navigation options")
+                                    if (vm.episodeFeed != null) {
+                                        navTo(FeedDetails(feedId = vm.episodeFeed!!.id))
+                                        sheetState.value = SheetPos.Partial
+                                    } else Logt(TAG, "curEpisode is not set, no navigation options")
                                 }
                             }
-                            sheetState.value = SheetPos.Partial
                         }
                         offsetX.animateTo(targetValue = 0f, animationSpec = tween(300))
                     }
