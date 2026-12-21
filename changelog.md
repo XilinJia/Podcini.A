@@ -1,3 +1,11 @@
+# 12.29.1
+
+* tuned efficiency of Player
+* in EpisodeInfo and PlayerDetailed
+	* chapters' and marks' timestampts are shown in flexible format
+	* current chapter is highlighted
+* disabled tranferring synthetic feeds to other device (feed id may conflict)
+
 # 12.29.0
 
 * CaptionCue are included in transfering to other devices

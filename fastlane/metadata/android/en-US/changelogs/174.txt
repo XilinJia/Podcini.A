@@ -1,0 +1,5 @@
+* tuned efficiency of Player
+* in EpisodeInfo and PlayerDetailed
+	* chapters' and marks' timestampts are shown in flexible format
+	* current chapter is highlighted
+* disabled tranferring synthetic feeds to other device (feed id may conflict)

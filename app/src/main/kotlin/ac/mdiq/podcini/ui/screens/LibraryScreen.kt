@@ -1790,6 +1790,10 @@ fun LibraryScreen() {
                 var i = 0
                 val num = feedsSelected.size
                 for (feed in feedsSelected) {
+                    if (feed.isSynthetic()) {
+                        Logt(TAG, "Synthetic feed can not be transferred, ignored.")
+                        continue
+                    }
                     sendFeed(host, port, feed.id) {
                         if (remove) appIOScope.launch { deleteFeed(feed.id) }
                         else if (note.isNotBlank()) {

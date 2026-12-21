@@ -357,7 +357,6 @@ class SourceGatewayClient {
     var attributes: ProviderAttrs? = null
     var feedSearcher: FeedSearcher? = null
     var mediaSearcher: MediaSearcher? = null
-
     var supportDownload: Boolean = true    // TODO: need to move somewhere else
 
     @Volatile

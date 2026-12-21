@@ -229,7 +229,7 @@ fun EpisodeScreen(episode_: Episode, listFlow: StateFlow<List<Episode>> = Mutabl
     val timers = remember(episode.id, appAttribs ) { appAttribs.timetable.filter { it.episodeId == episode.id } }
     timers.forEach { Logd(TAG) { "timer: ${it.triggerTime}" } }
 
-    val player = playerOf(episode)
+    val player = remember(episode.id) { playerOf(episode) }
     var cueIndex by remember { mutableIntStateOf(-1) }
     LaunchedEffect(player?.status, showTransDialog, episode.id, episode.transcriptStartPos) {
         while (isActive && showTransDialog && player?.isPlaying == true) {

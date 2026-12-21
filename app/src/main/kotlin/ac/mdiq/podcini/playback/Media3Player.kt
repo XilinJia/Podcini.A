@@ -13,6 +13,7 @@ import ac.mdiq.podcini.shared.PodciniHttpClient.proxyConfig
 import ac.mdiq.podcini.shared.ProxyConfig
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.sourcing.AppGatewayRegistry
+import ac.mdiq.podcini.sourcing.SourceGatewayClient
 import ac.mdiq.podcini.sourcing.clientByEpisode
 import ac.mdiq.podcini.sourcing.download.AVJsonPkg
 import ac.mdiq.podcini.storage.database.appPrefsFlow
@@ -116,8 +117,6 @@ import androidx.media3.exoplayer.upstream.Allocator
 import androidx.media3.exoplayer.upstream.DefaultAllocator
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mkv.MatroskaExtractor
-import androidx.media3.extractor.mp4.FragmentedMp4Extractor
-import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.ui.DefaultTrackNameProvider
 import androidx.media3.ui.TrackNameProvider
 import io.github.xilinjia.krdb.ext.toRealmList
@@ -141,12 +140,15 @@ import org.chromium.net.Proxy
 import org.chromium.net.ProxyOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InterruptedIOException
 import java.io.UnsupportedEncodingException
 import java.lang.reflect.Field
 import java.net.Proxy.Type
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -658,24 +660,20 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 //                val mediaSourceFactory = DefaultMediaSourceFactory(context).setDataSourceFactory(upstreamFactory)
 
         val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true).apply {
-            setMp4ExtractorFlags(Mp4Extractor.FLAG_READ_SEF_DATA)
-            setFragmentedMp4ExtractorFlags(FragmentedMp4Extractor.FLAG_ENABLE_EMSG_TRACK)
+//            setMp4ExtractorFlags(Mp4Extractor.FLAG_READ_SEF_DATA)
+//            setFragmentedMp4ExtractorFlags(FragmentedMp4Extractor.FLAG_ENABLE_EMSG_TRACK)
             setMatroskaExtractorFlags(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES)
         }
         val httpDataSourceFactory =
             if (httpEngine != null) HttpEngineDataSource.Factory(httpEngine!!, networkExecutor).setConnectionTimeoutMs(8_000).setReadTimeoutMs(8_000)
             else CronetDataSource.Factory(cronetEngine!!, networkExecutor).setConnectionTimeoutMs(8_000).setReadTimeoutMs(8_000)
         val uaFactory = ResolvingDataSource.Factory(httpDataSourceFactory) { dataSpec ->
-            var at = HTTPAttribs()
-            at.useragent = PODCINI_USER_AGENT
-            curClient?.let { c->
-                at.useragent = BROWSER_USER_AGENT
-                c.withProviderBlocking { it.httpAtribsFor(dataSpec.uri.toString()) }?.let { at = it }
-            }
+            val client = curClient
+            val at = attribsFor(client, dataSpec.uri)
             Logd(TAG) { "uaFactory curClient: ${curClient!=null} ua: ${at.useragent}"}
             val headers = buildMap {
-                if (at.useragent.isNotBlank()) put("User-Agent", at.useragent )
-                if (curClient != null && dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong()) put("Range", "bytes=0-")
+                if (at.useragent.isNotBlank()) put("User-Agent", at.useragent)
+                if (client != null && dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong()) put("Range", "bytes=0-")
             }
             dataSpec.withAdditionalHeaders(headers)
         }
@@ -720,6 +718,31 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
     internal fun configurePlayerForCar(isCarConnected: Boolean) {
         exoPlayer?.trackSelectionParameters = exoPlayer!!.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, isCarConnected).build()
+    }
+
+    private data class AttribKey(val client: SourceGatewayClient, val host: String)
+    private val attribsCache = ConcurrentHashMap<AttribKey, HTTPAttribs>()
+    private val defaultAttribs = HTTPAttribs().apply { useragent = PODCINI_USER_AGENT }
+
+    private fun attribsFor(client: SourceGatewayClient?, uri: Uri): HTTPAttribs {
+        if (client == null) return defaultAttribs
+        val host = uri.host ?: return HTTPAttribs().apply { useragent = BROWSER_USER_AGENT }
+        val key = AttribKey(client, host)
+        attribsCache[key]?.let { return it }
+        val resolved = try {
+            client.withProviderBlocking { it.httpAtribsFor(uri.toString()) }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw InterruptedIOException()
+        } catch (e: CancellationException) {
+            throw InterruptedIOException()
+        } catch (e: Exception) {
+            Loge(TAG, "httpAtribsFor failed: ${e.message}")
+            null
+        }
+        val result = resolved ?: HTTPAttribs().apply { useragent = BROWSER_USER_AGENT }
+        if (resolved != null) attribsCache[key] = result
+        return result
     }
 
     private suspend fun mediaSourceFromClient(needVideo: Boolean): MediaSource? {
@@ -1361,7 +1384,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         httpEngine = null
         cronetEngine = null
 
-        releaseCache()
+        appIOScope.launch { releaseCache() }
 
         super.onDestroy()
     }
@@ -1383,10 +1406,9 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         var httpEngine: HttpEngine? = null
         var cronetEngine: CronetEngine? = null
 
-        private var simpleCache: SimpleCache? = null
-
+        @Volatile private var simpleCache: SimpleCache? = null
         private val cacheMutex = Mutex()
-        private suspend fun initCache() = withContext(Dispatchers.IO) {
+        suspend fun initCache() = withContext(Dispatchers.IO) {
             cacheMutex.withLock {
                 simpleCache?.let { return@withLock }
                 val appContext = getAppContext()
@@ -1399,10 +1421,10 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         }
 
         fun getCache(): SimpleCache {
-            return simpleCache ?: throw IllegalStateException("Cache not initialized yet!")
+            return simpleCache ?: runBlocking { initCache(); simpleCache!! }
         }
 
-        private fun releaseCache() {
+        private suspend fun releaseCache() = cacheMutex.withLock {
             simpleCache?.release()
             simpleCache = null
         }

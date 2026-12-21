@@ -183,6 +183,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private const val TAG = "AudioPlayerScreen"
 
@@ -598,12 +599,6 @@ fun AVPlayerScreen() {
 
     LaunchedEffect(theatresCount) { if (theatresCount == 1) actPlayerId = 0 }
 
-    //    private var chapterControlVisible by mutableStateOf(false)
-    var chapterIndex by remember { mutableIntStateOf(-1) }
-    var displayedChapterIndex by remember { mutableIntStateOf(-1) }
-//    val curChapter = remember(curEpisode?.id, displayedChapterIndex) { if (curEpisode?.chapters.isNullOrEmpty() || displayedChapterIndex == -1) null else curEpisode.chapters[displayedChapterIndex] }
-//    var nextChapterStart by remember { mutableIntStateOf(Int.MAX_VALUE) }
-
     fun isAutoRotateEnabled(): Boolean {
         return Settings.System.getInt(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
     }
@@ -635,29 +630,17 @@ fun AVPlayerScreen() {
 
     LaunchedEffect(key1 = curMedia0?.id) {
         Logd(TAG) { "LaunchedEffect curMedia0: ${curMedia0?.title}" }
-        displayedChapterIndex = -1
         vms[0].episodeFeed = curMedia0?.feed
         if (sheetState.value == SheetPos.Hidden && vms[0].episodeFeed != null) sheetState.value = SheetPos.Partial
     }
     LaunchedEffect(key1 = curMedia1?.id) {
         Logd(TAG) { "LaunchedEffect curMedia1: ${curMedia1?.title}" }
-        displayedChapterIndex = -1
         vms[1].episodeFeed = curMedia1?.feed
         if (sheetState.value == SheetPos.Hidden && vms[1].episodeFeed != null) sheetState.value = SheetPos.Partial
     }
     LaunchedEffect(sheetState.value, actPlayerId, curMedia?.id) {
         Logd(TAG) { "LaunchedEffect(sheetValue, actPlayerId, curMedia?.id) sheetValue: ${sheetState.value}" }
         if (sheetState.value == SheetPos.Expanded) vm0.sleepTimerActive = isSleepTimerActive()
-    }
-
-    LaunchedEffect(actPlayerId, curMedia?.position) {
-        curMedia?.let {
-            if (sheetState.value == SheetPos.Expanded) {
-                chapterIndex = it.chapterIndexAt(it.position)
-                displayedChapterIndex = if (it.position > it.duration || chapterIndex >= it.chapters.size - 1) it.chapters.size - 1 else chapterIndex
-                Logd(TAG) { "LaunchedEffect(curEpisode?.position) chapterIndex $chapterIndex $displayedChapterIndex" }
-            }
-        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -704,15 +687,6 @@ fun AVPlayerScreen() {
 
     var cueIndex by remember { mutableIntStateOf(-1) }
     var showTransDialog by remember { mutableStateOf(false) }
-    var showCaption by remember { mutableStateOf(false) }
-
-    LaunchedEffect(showCaption, player?.status, showTransDialog, curMedia?.id, curMedia?.transcriptStartPos) {
-        while (isActive && (showCaption || showTransDialog) && player?.isPlaying == true && curMedia != null) {
-            val pos = player.getPosition() - curMedia.getCaptionStartPos()
-            cueIndex = curMedia.captionIndexAt(pos.toLong()+500, cueIndex)
-            delay(500.milliseconds)
-        }
-    }
 
     @Composable
     fun PlayerUI(vm: AVPlayerVM, modifier: Modifier) {
@@ -877,6 +851,8 @@ fun AVPlayerScreen() {
         val episode_ by player?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
         val episode = episode_ ?: return
 
+        var showCaption by remember { mutableStateOf(false) }
+
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
                 Logd(TAG) { "DisposableEffect Lifecycle.Event: $event" }
@@ -896,6 +872,26 @@ fun AVPlayerScreen() {
                 lifecycleOwner.lifecycle.removeObserver(observer)
             }
         }
+
+        LaunchedEffect(showCaption, player?.status, showTransDialog, curMedia?.id, curMedia?.transcriptStartPos) {
+            while (isActive && (showCaption || showTransDialog) && player?.isPlaying == true && curMedia != null) {
+                val pos = player.getPosition() - curMedia.getCaptionStartPos()
+                cueIndex = curMedia.captionIndexAt(pos.toLong()+500, cueIndex)
+                delay(500.milliseconds)
+            }
+        }
+
+        var displayedChapterIndex by remember { mutableIntStateOf(-1) }
+        LaunchedEffect(player?.status, episode.id, episode.chapters.size) {
+            displayedChapterIndex = -1
+            while (isActive && player?.isPlaying == true) {
+                val pos = player.getPosition()
+                val chapterIndex = episode.chapterIndexAt(pos+2000)
+                displayedChapterIndex = if (episode.position > episode.duration || chapterIndex >= episode.chapters.size - 1) episode.chapters.size - 1 else chapterIndex
+                delay(2.seconds)
+            }
+        }
+
 
         if (showAVChooser && player != null) player.streamsManager.StreamChanger(onDismiss = { showAVChooser = false}) { useVideo, useMuxed->
             appMainScope.launch {

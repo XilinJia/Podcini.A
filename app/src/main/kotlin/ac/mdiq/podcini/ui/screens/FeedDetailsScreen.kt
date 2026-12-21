@@ -499,7 +499,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                                     else Loge(TAG, "feed link is not valid: ${feed?.link}")
                                     expanded = false
                                 })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.transfer_to_device)) }, onClick = {
+                                if (feed?.isSynthetic() == false) DropdownMenuItem(text = { Text(stringResource(R.string.transfer_to_device)) }, onClick = {
                                     showToDeviceDialog = true
                                     expanded = false
                                 })

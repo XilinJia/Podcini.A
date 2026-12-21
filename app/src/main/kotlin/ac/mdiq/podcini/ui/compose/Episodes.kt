@@ -10,6 +10,7 @@ import ac.mdiq.podcini.automation.reset
 import ac.mdiq.podcini.playback.BasePlayer
 import ac.mdiq.podcini.playback.PlaybackStarter
 import ac.mdiq.podcini.playback.actQueueFlow
+import ac.mdiq.podcini.playback.playerOf
 import ac.mdiq.podcini.playback.theatres
 import ac.mdiq.podcini.shared.Accessibility
 import ac.mdiq.podcini.shared.getEntityId
@@ -192,8 +193,10 @@ import io.github.xilinjia.krdb.query.Sort
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -212,6 +215,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private const val TAG = "ComposeEpisodes"
@@ -608,6 +612,16 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
         }
     }
 
+    var chapterIndex by remember { mutableIntStateOf(-1) }
+    val player = remember(episode.id) { playerOf(episode) }
+    LaunchedEffect(player?.status, episode.id, episode.chapters.size) {
+        while (isActive && player?.isPlaying == true) {
+            val pos = player.getPosition()
+            chapterIndex = episode.chapterIndexAt(pos+2000)
+            delay(2.seconds)
+        }
+    }
+
     val transcodeProg by transcodeProgFlow.collectAsStateWithLifecycle()
     Column {
         val exportProg = transcodeProg[episode.id]
@@ -681,7 +695,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
         var comments by remember { mutableStateOf("") }
         LaunchedEffect(episode.comment, episode.marks) {
             comments = episode.comment
-            episode.marks.forEach { if (it.note.isNotBlank()) comments += "${if (comments.isBlank()) "" else "\n"}${durationStringShort(it.timestamp, false)} ${it.note}" }
+            episode.marks.forEach { if (it.note.isNotBlank()) comments += "${if (comments.isBlank()) "" else "\n"}${durationStringAdapt(it.timestamp.toInt())} ${it.note}" }
         }
         if (comments.isNotBlank()) {
             Text(stringResource(R.string.comments), color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp).clickable { showEditComment = true })
@@ -741,7 +755,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                     val marks = remember(episode.marks) { episode.marks.sortedBy { it.timestamp } }
                     marks.forEach { mark ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = durationStringShort(mark.timestamp, false), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { seekToMark(mark) })
+                            Text(text = durationStringAdapt(mark.timestamp.toInt()), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { seekToMark(mark) })
                             Text(text = mark.note.ifEmpty { stringResource(R.string.add_note) }, color = buttonColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 15.dp).clickable { markToEdit = mark })
                             Icon(Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.size(30.dp).padding(end = 15.dp).clickable { markToRemove = mark })
                         }
@@ -750,7 +764,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             } else {
                 FlowRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(15.dp)) {
                     episode.marks.forEach { mark ->
-                        FilterChip(label = { Text(durationStringShort(mark.timestamp, false)) }, selected = false,
+                        FilterChip(label = { Text(durationStringAdapt(mark.timestamp.toInt())) }, selected = false,
                             onClick = { seekToMark(mark) },
                             trailingIcon = { Icon(imageVector = Icons.Filled.Delete, contentDescription = "delete", modifier = Modifier.size(FilterChipDefaults.IconSize).padding(start = 3.dp).clickable { markToRemove = mark }) }
                         )
@@ -815,12 +829,11 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             val chapters = remember { episode.chapters }
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
                 Text(stringResource(R.string.chapters_label))
-                var curChapterIndex by remember { mutableIntStateOf(-1) }
                 for (index in chapters.indices) {
                     val ch = remember(index) { chapters[index] }
                     //            Text(ch.link?: "")
                     Row(modifier = Modifier) {
-                        Text(durationStringFull(ch.start.toInt()), color = buttonColor, modifier = Modifier.padding(end = 5.dp).clickable {
+                        Text(durationStringAdapt(ch.start.toInt()), color = buttonColor, modifier = Modifier.padding(end = 5.dp).clickable {
                             when {
                                 theatres[0].mPlayerFlow.value?.curMediaFlow?.value?.id == episode.id -> {
                                     if (!theatres[0].mPlayerFlow.value!!.isPlaying) theatres[0].mPlayerFlow.value?.play()
@@ -836,9 +849,9 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
                                     PlaybackStarter(episode_).shouldStreamThisTime(episode_.fileUrl == null).start(0)
                                 }
                             }
-                            curChapterIndex = index
+                            chapterIndex = index
                         })
-                        SelectionContainer { Text(ch.title ?: "No title", color = textColor, fontWeight = if (index == curChapterIndex) FontWeight.Bold else FontWeight.Normal) }
+                        SelectionContainer { Text(ch.title ?: "No title", color = textColor, fontWeight = if (index == chapterIndex) FontWeight.Bold else FontWeight.Normal) }
                     }
                 }
             }

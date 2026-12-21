@@ -70,7 +70,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val TAG = "Transceiver"
 val socketSelector = SelectorManager(Dispatchers.IO)
 
-private const val Version = "2"
+private const val Version = "3"
 
 suspend fun broadcastPresence(udpPort: Int, tcpPort: Int) = withContext(Dispatchers.IO) {
     val wifiAddr = NetworkInterface.getNetworkInterfaces().toList()

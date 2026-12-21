@@ -17,7 +17,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 
 class PodciniApp : Application() {
-
     override fun onCreate() {
         super.onCreate()
         podciniApp = this
