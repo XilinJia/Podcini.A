@@ -26,6 +26,7 @@ import ac.mdiq.podcini.storage.model.Feed.Companion.feedQueueUpdated
 import ac.mdiq.podcini.storage.model.PlayQueue
 import ac.mdiq.podcini.storage.model.QueueEntry
 import ac.mdiq.podcini.storage.model.VIRTUAL_QUEUE_ID
+import ac.mdiq.podcini.storage.model.tmpQueue
 import ac.mdiq.podcini.storage.specs.EnqueueLocation
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.reorderWith
@@ -170,6 +171,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -768,7 +770,7 @@ fun QueuesScreen(id: Long = -1L) {
                                         },
                                         neutralRes = R.string.refresh_label, onNeutral = { runOrAsk(feeds = curQueue.normalFeeds) })
                                 },
-                                actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM) && actQueue.id != curQueue.id) queuesLive.find { it.id == curQueue.id }?.let { actQueueFlow.value = it } }
+                                actionButtonCB = { _, type -> if (type in listOf(ButtonTypes.PLAY, ButtonTypes.PLAY_LOCAL, ButtonTypes.STREAM) && actQueue.id != curQueue.id) queuesLive.find { it.id == curQueue.id }?.let { actQueueFlow.update { it } } }
                             )
                         }
                     }

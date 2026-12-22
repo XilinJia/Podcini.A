@@ -69,6 +69,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class PlaybackService : MediaLibraryService() {
@@ -404,7 +405,7 @@ class PlaybackService : MediaLibraryService() {
         for (id in 0..<activeTheatresCount.value) {
             Logd(TAG) { "recreateMediaPlayer creating player $id of ${activeTheatresCount.value}" }
             shutdownPlayer(id)
-            theatres[id].mPlayerFlow.value = Media3Player(id, if (activeTheatresCount.value > 1) { if (id == 0) -1 else 1} else 0)
+            theatres[id].mPlayerFlow.update { Media3Player(id, if (activeTheatresCount.value > 1) if (id == 0) -1 else 1 else 0) }
         }
     }
 

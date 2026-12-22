@@ -177,6 +177,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -350,7 +351,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
         if (feedOperationText.isEmpty()) vm.feedEpisodesSize = realm.query(Episode::class).query("feedId == $feedId").count().find().toInt()
     }
 
-    LaunchedEffect(modeName) { vm.screenModeFlow.value = (FeedScreenMode.valueOf(modeName)) }
+    LaunchedEffect(modeName) { vm.screenModeFlow.update { FeedScreenMode.valueOf(modeName) } }
 
     @Composable
     fun OpenDialogs() {
@@ -410,7 +411,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                         if (index >= 0) scope.launch { lazyListState.scrollToItem(index) }
                         else Logt(TAG, "can not find curMediaFlow.value to scroll to")
                     } else Logt(TAG, "only scroll when episodes number is larger than 5")
-                } else vm.screenModeFlow.value = (FeedScreenMode.List)
+                } else vm.screenModeFlow.update { FeedScreenMode.List }
             } else if (theatres[i].mPlayerFlow.value?.curMediaFlow?.value?.feedId != null) navTo(FeedDetails(feedId = theatres[i].mPlayerFlow.value?.curMediaFlow?.value!!.feedId!!))
         }
     }
@@ -459,7 +460,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                 Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     var expanded by remember { mutableStateOf(false) }
                     Icon(ImageVector.vectorResource(R.drawable.outline_square_dot_24), contentDescription = "Open Drawer", modifier = Modifier.padding(end = 10.dp).clickable { drawerController?.open() })
-                    AsyncImage(model = feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, alignment = Alignment.TopStart, contentDescription = "imgvCover", error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(24.dp).height(24.dp).border(2.dp, MaterialTheme.colorScheme.tertiary).combinedClickable(onClick = { if (feed != null) vm.screenModeFlow.value = if (screenMode == FeedScreenMode.List) FeedScreenMode.Info else FeedScreenMode.List }, onLongClick = { onImgLongClick() }))
+                    AsyncImage(model = feed?.images?.firstOrNull()?.href, imageLoader = imageLoader, alignment = Alignment.TopStart, contentDescription = "imgvCover", error = painterResource(R.drawable.ic_launcher_foreground), modifier = Modifier.width(24.dp).height(24.dp).border(2.dp, MaterialTheme.colorScheme.tertiary).combinedClickable(onClick = { if (feed != null) vm.screenModeFlow.update { if (screenMode == FeedScreenMode.List) FeedScreenMode.Info else FeedScreenMode.List } }, onLongClick = { onImgLongClick() }))
                     Spacer(Modifier.weight(1f))
                     if (screenMode == FeedScreenMode.List) {
                         val isFiltered = remember(feed?.filterString, feed?.episodeFilter?.propertySet) { !feed?.filterString.isNullOrBlank() && !feed?.episodeFilter?.propertySet.isNullOrEmpty() }
@@ -469,11 +470,11 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
                     }
                     val histColor = if (screenMode != FeedScreenMode.History) textColor else buttonAltColor
                     if (feed != null) IconButton(onClick = {
-                        vm.screenModeFlow.value = when (screenMode) {
+                        vm.screenModeFlow.update { when (screenMode) {
                             FeedScreenMode.List -> FeedScreenMode.History
                             FeedScreenMode.History -> FeedScreenMode.List
                             else -> FeedScreenMode.History
-                        }
+                        } }
                     }) { Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_history), tint = histColor, contentDescription = "history") }
                     if (feed?.queue != null) IconButton(onClick = {
                         navTo(Queues(id = feed?.queue?.id ?: -1L))
@@ -684,7 +685,7 @@ fun FeedDetailsScreen(feedId: Long = 0L, modeName: String = FeedScreenMode.List.
         when {
             episodeForInfo != null -> episodeForInfo = null
             !vm.enableFilter -> vm.enableFilter = true
-            vm.screenModeFlow.value != FeedScreenMode.List -> vm.screenModeFlow.value = FeedScreenMode.List
+            vm.screenModeFlow.value != FeedScreenMode.List -> vm.screenModeFlow.update { FeedScreenMode.List }
         }
     }
 

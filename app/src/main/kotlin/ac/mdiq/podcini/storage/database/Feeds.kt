@@ -30,6 +30,7 @@ import io.github.xilinjia.krdb.notifications.ResultsChange
 import io.github.xilinjia.krdb.notifications.UpdatedResults
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.collections.set
 
@@ -95,7 +96,7 @@ fun monitorFeeds() {
                 }
                 else -> Logd(TAG) { "monitorFeedList other $changes" }
             }
-            feedCountFlow.value = feedsMap.size
+            feedCountFlow.update { feedsMap.size }
         }
     }
 }

@@ -58,6 +58,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -193,7 +194,7 @@ abstract class BasePlayer {
             if (e == null) {
                 val name = "Remote history"
                 val f = feedsMap.values.firstOrNull { it.title == name } ?: upsertBlk(createSynthetic(0, name, true)) {}
-                Logd(TAG) { "adding to feed Remote history ${f.id} ${episode.id} ${episode.title}" }
+                Logd(TAG) { "setAsCurMedia adding to feed Remote history ${f.id} ${episode.id} ${episode.title}" }
                 episode.feedId = f.id
                 upsertBlk(episode) { }
             } else e
@@ -202,23 +203,31 @@ abstract class BasePlayer {
             episode_ != null -> {
                 playingMuxedVideo = false
                 streamsManager = StreamsManager(episode_)
-                curMediaFlow.value = episode_
-                playingVideoFlow.value = !isAutoController && (episode_.forceVideo || (episode_.feed?.videoModePolicy != VideoMode.AUDIO_ONLY && appPrefsFlow!!.value.videoPlaybackMode != VideoMode.AUDIO_ONLY.code && episode_.mediaType == MediaType.VIDEO))
+                curMediaFlow.update { episode_ }
+                playingVideoFlow.update { !isAutoController && (episode_.forceVideo || (episode_.feed?.videoModePolicy != VideoMode.AUDIO_ONLY && appPrefsFlow!!.value.videoPlaybackMode != VideoMode.AUDIO_ONLY.code && episode_.mediaType == MediaType.VIDEO)) }
                 skipSilence = null
-                shouldRepeatFlow.value = false
+                shouldRepeatFlow.update { false }
                 curSpeed = SPEED_USE_GLOBAL
                 Logd(TAG) { "setAsCurMedia start monitoring curMedia ${curMediaFlow.value?.title}" }
-//                curMediaScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
                 curMediaScope.launch {
-                    realm.query(Episode::class).query("id == $0", episode_.id).asFlow().map { it.list.firstOrNull() }.collect { curMediaFlow.value = it }
-                    if (!actQueueFlow.value.contains(curMediaFlow.value!!)) {
-                        val qes = realm.query(QueueEntry::class).query("episodeId == ${curMediaFlow.value!!.id}").find()
-                        if (qes.isNotEmpty()) queuesLive.find { it.id == qes[0].queueId }?.let { actQueueFlow.value = it }
+                    Logd(TAG) { "setAsCurMedia in curMediaScope" }
+                    var queueChecked = false
+                    realm.query(Episode::class).query("id == $0", episode_.id).asFlow().map { it.list.firstOrNull() }.collect { media ->
+                        curMediaFlow.value = media
+                        if (media != null && !queueChecked) {
+                            queueChecked = true
+                            if (!actQueueFlow.value.contains(media)) {
+                                val qe = realm.query(QueueEntry::class).query("episodeId == $0", media.id).first().find()
+                                val queue = qe?.let { entry -> queuesLive.find { it.id == entry.queueId } }
+                                if (queue != null) actQueueFlow.value = queue
+                            }
+                            Logd(TAG) { "setAsCurMedia actQueueFlow ${actQueueFlow.value.name}" }
+                        }
                     }
                 }
             }
             else -> {
-                curMediaFlow.value = null
+                curMediaFlow.update { null }
                 saveCurState()
             }
         }
@@ -384,7 +393,7 @@ abstract class BasePlayer {
     fun prepareMedia(playable: Episode, streaming: Boolean, startWhenPrepared: Boolean, prepareImmediately: Boolean, audioOnly: Boolean = false, forceReset: Boolean = false, doPostPlayback: Boolean = true) {
         Logd(TAG) { "prepareMedia statusFlow=${status} stream=$streaming startWhenPrepared=$startWhenPrepared prepareImmediately=$prepareImmediately forceReset=$forceReset doPostPlayback=$doPostPlayback ${playable.titleOrIdv()} " }
 //        showStackTrace()
-        playWhenReadyFlow.value = startWhenPrepared && prepareImmediately
+        playWhenReadyFlow.update { startWhenPrepared && prepareImmediately }
         if (!forceReset && playable.id == prevMedia?.id && isPlaying) {
             Logd(TAG) { "prepareMedia Method call was ignored: media file already playing." }
             return
@@ -405,7 +414,7 @@ abstract class BasePlayer {
 //        val sameMedia = playable.id == curMediaFlow.value?.id
         setAsCurMedia(playable)
         if (forceReset) {
-            curMediaFlow.value = playable
+            curMediaFlow.update { playable }
 //            if (sameMedia) curClient = clientByEpisode(curMediaFlow.value!!)
         }
         Logd(TAG) { "prepareMedia media.forceVideo: ${curMediaFlow.value?.forceVideo}" }
@@ -451,7 +460,7 @@ abstract class BasePlayer {
         Logd(TAG) { "play(): statusFlow: $status playbackState: ${castPlayer?.playbackState}" }
         if (isPaused || isPrepared) {
             Logd(TAG) { "play() Resuming/Starting playback" }
-            playWhenReadyFlow.value = true
+            playWhenReadyFlow.update { true }
             if (shouldSetSource()) setSourceToPlayer()
             val volAdpFac = if (curMediaFlow.value != null) curMediaFlow.value!!.feed?.volumeAdaptionSetting?.adaptionFactor ?: 1f else 1f
             setVolume(1.0f, 1.0f, volAdpFac)
@@ -463,7 +472,7 @@ abstract class BasePlayer {
 
     fun pause(reprepare: Boolean) {
         Logd(TAG) { "Pausing playback $reprepare" }
-        playWhenReadyFlow.value = false
+        playWhenReadyFlow.update { false }
         castPlayer?.pause()
         if (isStreaming && reprepare) reprepareMedia()
         isSpeedForward = false
@@ -743,6 +752,7 @@ abstract class BasePlayer {
                 }
                 if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
             }
+//            if (widgetId.isNotEmpty()) notifyWidget()
         }
     }
 

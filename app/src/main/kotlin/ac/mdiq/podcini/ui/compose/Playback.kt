@@ -103,6 +103,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONException
@@ -533,7 +534,7 @@ fun PlayRandom(episodes: List<Episode>, playNext: Boolean = false) {
     if (episodes.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.random_svgrepo_com), tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {
         val item = episodes.random()
         PlaybackStarter(item).shouldStreamThisTime(null).start(0)
-        if (!playNext) actQueueFlow.value = tmpQueue()
+        if (!playNext) actQueueFlow.update { tmpQueue() }
     })
 }
 

@@ -117,6 +117,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
@@ -450,7 +451,7 @@ fun NewSearchScreen(modeName: String = OnlineSearchTabs.Feeds.name) {
                                 Spacer(modifier = Modifier.weight(0.1f))
                                 PlayRandom(vm.remoteMedia)
                             }
-                            EpisodeLazyColumn(vm.remoteMedia, isExternal = true, layoutMode = LayoutMode.WideImage.code, swipeActions = null, preferSingleAction = true, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.STREAM_ONE, ButtonTypes.STREAM_REPEAT)) actQueueFlow.value = tmpQueue() })
+                            EpisodeLazyColumn(vm.remoteMedia, isExternal = true, layoutMode = LayoutMode.WideImage.code, swipeActions = null, preferSingleAction = true, actionButtonCB = { e, type -> if (type in listOf(ButtonTypes.STREAM_ONE, ButtonTypes.STREAM_REPEAT)) actQueueFlow.update { tmpQueue() } })
                         }
                     }
                 }

@@ -45,6 +45,7 @@ import io.github.xilinjia.krdb.types.EmbeddedRealmObject
 import io.github.xilinjia.krdb.types.RealmObject
 import io.github.xilinjia.krdb.types.TypedRealmObject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 val migrationStep = MutableStateFlow("")
 val migrationProg = MutableStateFlow("")
@@ -83,11 +84,11 @@ val config: RealmConfiguration by lazy {
             val oldRealm = mContext.oldRealm // old realm using the previous schema
             val newRealm = mContext.newRealm // new realm using the new schema
             if (oldRealm.schemaVersion() < 157) {
-                migrationStep.value = "migrating for 157"
+                migrationStep.update {  "migrating for 157" }
                 Log.d(TAG, "migrating DB from below 157")
                 var feeds = oldRealm.query("Feed").find().toList()
                 var count = 0
-                migrationProg.value = "feeds $count/${feeds.size}"
+                migrationProg.update { "feeds $count/${feeds.size}" }
                 for (f in feeds) {
                     val id = f.getValue<Long>("id")
                     Log.d(TAG, "migrating feed: $id")
@@ -119,15 +120,15 @@ val config: RealmConfiguration by lazy {
                         val dleqs = realmListOf(dleq)
                         fNew.set("autoDLEQs", dleqs)
                     } else Log.d(TAG, "fNew is null")
-                    migrationProg.value = "feeds ${++count}/${feeds.size}"
+                    migrationProg.update { "feeds ${++count}/${feeds.size}" }
                 }
             }
             if (oldRealm.schemaVersion() < 163) {
-                migrationStep.value = "migrating for 163"
+                migrationStep.update { "migrating for 163" }
                 Log.d(TAG, "migrating DB from below 163")
                 val feeds = oldRealm.query("Feed").find().toList()
                 var count = 0
-                migrationProg.value = "feeds $count/${feeds.size}"
+                migrationProg.update { "feeds $count/${feeds.size}" }
                 for (f in feeds) {
                     val id = f.getValue<Long>("id")
                     Log.d(TAG, "migrating feed: $id")
@@ -139,10 +140,10 @@ val config: RealmConfiguration by lazy {
                             fNew.set("images", images)
                         }
                     }
-                    migrationProg.value = "feeds ${++count}/${feeds.size}"
+                    migrationProg.update { "feeds ${++count}/${feeds.size}" }
                 }
                 var offset = 0
-                migrationProg.value = "episodes $offset"
+                migrationProg.update { "episodes $offset" }
                 while (true) {
                     Log.d(TAG, "migrating episodes: $offset")
                     val episodes = oldRealm.query("Episode").query("imageUrl != nil").find().drop(offset).take(1000)
@@ -159,31 +160,31 @@ val config: RealmConfiguration by lazy {
                         }
                     }
                     offset += episodes.size
-                    migrationProg.value = "episodes $offset"
+                    migrationProg.update { "episodes $offset" }
                 }
                 Log.d(TAG, "migrating DB below 163 complete")
             }
             if (oldRealm.schemaVersion() < 168) {
-                migrationStep.value = "migrating for 168"
+                migrationStep.update { "migrating for 168" }
                 Log.d(TAG, "migrating DB from below 168")
                 val feeds = oldRealm.query("Feed").query("type == 'YOUTUBE'").find().toList()
                 var count = 0
-                migrationProg.value = "feeds $count/${feeds.size}"
+                migrationProg.update { "feeds $count/${feeds.size}" }
                 for (f in feeds) {
                     val id = f.getValue<Long>("id")
                     Log.d(TAG, "migrating feed: $id")
                     val fNew = newRealm.query("Feed", "id == $id").first().find()
                     fNew?.set("type", FeedType.YouTube.name)
-                    migrationProg.value = "feeds ${++count}/${feeds.size}"
+                    migrationProg.update { "feeds ${++count}/${feeds.size}" }
                 }
                 Log.d(TAG, "migrating DB below 168 complete")
             }
             if (oldRealm.schemaVersion() < 171) {
-                migrationStep.value = "migrating for 171"
+                migrationStep.update { "migrating for 171" }
                 Log.d(TAG, "migrating DB from below 171")
                 val todos = oldRealm.query("Todo").find().toList()
                 var count = 0
-                migrationProg.value = "feeds $count/${todos.size}"
+                migrationProg.update { "feeds $count/${todos.size}" }
                 for (t in todos) {
                     val id = t.getValue<Long>("id")
                     val title = t.getValue<String>("title")
@@ -191,15 +192,15 @@ val config: RealmConfiguration by lazy {
                     Log.d(TAG, "migrating todo: $id")
                     val tNew = newRealm.query("Todo", "id == $id").first().find()
                     tNew?.set("note", "$title\n$note")
-                    migrationProg.value = "feeds ${++count}/${todos.size}"
+                    migrationProg.update { "feeds ${++count}/${todos.size}" }
                 }
                 Log.d(TAG, "migrating DB below 171 complete")
             }
             if (oldRealm.schemaVersion() < 174) {
-                migrationStep.value = "migrating for 174"
+                migrationStep.update { "migrating for 174" }
                 Log.d(TAG, "migrating DB from below 174")
                 var offset = 0
-                migrationProg.value = "episodes $offset"
+                migrationProg.update { "episodes $offset" }
                 while (true) {
                     Log.d(TAG, "migrating episodes: $offset")
                     val episodes = oldRealm.query("Episode").query("playState == ${EpisodeState.AGAIN.code} OR playState == ${EpisodeState.FOREVER.code}").find().drop(offset).take(1000)
@@ -210,15 +211,15 @@ val config: RealmConfiguration by lazy {
                         eNew?.set("hasSetRepeat", true)
                     }
                     offset += episodes.size
-                    migrationProg.value = "episodes $offset"
+                    migrationProg.update { "episodes $offset" }
                 }
                 Log.d(TAG, "migrating DB below 174 complete")
             }
             if (oldRealm.schemaVersion() < 177) {
-                migrationStep.value = "migrating for 177"
+                migrationStep.update { "migrating for 177" }
                 Log.d(TAG, "migrating DB from below 177")
                 var offset = 0
-                migrationProg.value = "episodes $offset"
+                migrationProg.update { "episodes $offset" }
                 while (true) {
                     Log.d(TAG, "migrating episodes: $offset")
                     val episodes = oldRealm.query("Episode").query("marks.@count > 0").find().drop(offset).take(1000)
@@ -230,7 +231,7 @@ val config: RealmConfiguration by lazy {
                         eNew?.set("marks", marks)
                     }
                     offset += episodes.size
-                    migrationProg.value = "episodes $offset"
+                    migrationProg.update { "episodes $offset" }
                 }
                 Log.d(TAG, "migrating DB below 177 complete")
             }

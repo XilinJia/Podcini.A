@@ -21,6 +21,7 @@ import ac.mdiq.podcini.utils.timeIt
 import io.github.xilinjia.krdb.notifications.ResultsChange
 import io.github.xilinjia.krdb.notifications.UpdatedResults
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.math.min
 import kotlin.random.Random
@@ -71,7 +72,7 @@ fun monitorQueues() {
     queuesMonitorJob = appIOScope.launch {
         queuesFlow.collect { changes: ResultsChange<PlayQueue> ->
             queuesLive = changes.list
-            queuesLive.find { it.id == actQueueFlow.value.id }?.let { actQueueFlow.value = it }
+            queuesLive.find { it.id == actQueueFlow.value.id }?.let { actQueueFlow.update { it } }
             Logd(TAG) { "queuesLive updated" }
             when (changes) {
                 is UpdatedResults -> {
@@ -184,10 +185,10 @@ suspend fun queueToVirtual(episode: Episode, episodes: List<Episode>, listIdenti
                     ip += QUEUE_POSITION_DELTA
                 }
             }
-            actQueueFlow.value = virQueue
+            actQueueFlow.update { virQueue }
             Logt(TAG, "first ${virQueue.size()} episodes are added to the Virtual queue")
         }
-    } else actQueueFlow.value = virQueue
+    } else actQueueFlow.update { virQueue }
 }
 
 

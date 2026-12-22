@@ -365,7 +365,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                 })) {
                                     Text(episode.title ?: "", color = textColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
                                     @Composable
-                                    fun Comment() {
+                                    fun CommentRow() {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
                                             Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
@@ -377,7 +377,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     }
 
                                     @Composable
-                                    fun Tags() {
+                                    fun TagsRow() {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
                                             Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
@@ -389,7 +389,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     }
 
                                     @Composable
-                                    fun Todos() {
+                                    fun TodosRow() {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
                                             Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
@@ -401,7 +401,7 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     }
 
                                     @Composable
-                                    fun StatusRow() {
+                                    fun StatusRow(wideForm: Boolean) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             if (episode.mediaType == MediaType.VIDEO) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "isVideo", modifier = Modifier.size(16.dp))
                                             val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
@@ -418,7 +418,8 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                             if (episode.captionCues.isNotEmpty()) Icon(imageVector = ImageVector.vectorResource(R.drawable.outline_description_24), tint = buttonColor, contentDescription = "captions", modifier = Modifier.size(16.dp))
                                             if (episode.accessibility >= Accessibility.MEMBERSHIP.code) Icon(imageVector = ImageVector.vectorResource(R.drawable.paid_24px), tint = Color.Red, contentDescription = "accessibility", modifier = Modifier.size(16.dp))
                                             val dateSizeText = remember(episode.id, episode.duration, episode.size) {
-                                                " · " + formatDateTimeFlex(episode.pubDate) + " · " + durationStringFull(episode.duration) + (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") + (if (episode.viewCount > 0) " · " + formatLargeInteger(episode.viewCount) else "") + (if (episode.likeCount > 0) " · " + formatLargeInteger(episode.likeCount) else "")
+                                                if (wideForm) " · " + formatDateTimeFlex(episode.pubDate) + " · " + durationStringFull(episode.duration) + (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") + (if (episode.viewCount > 0) " · " + formatLargeInteger(episode.viewCount) else "") + (if (episode.likeCount > 0) " · " + formatLargeInteger(episode.likeCount) else "")
+                                                else " · " + durationStringFull(episode.duration) + (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "")
                                             }
                                             Text(dateSizeText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
@@ -426,24 +427,17 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                     when (layoutMode) {
                                         LayoutMode.Normal.code -> {
                                             when (statusRowMode) {
-                                                StatusRowMode.Comment -> Comment()
-                                                StatusRowMode.Tags -> Tags()
-                                                StatusRowMode.Todos -> Todos()
-                                                else -> StatusRow()
+                                                StatusRowMode.Comment -> CommentRow()
+                                                StatusRowMode.Tags -> TagsRow()
+                                                StatusRowMode.Todos -> TodosRow()
+                                                else -> StatusRow(true)
                                             }
                                         }
                                         LayoutMode.WideImage.code -> {
+                                            StatusRow(false)
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                val playState = remember(episode.playState) { EpisodeState.fromCode(episode.playState) }
-                                                Icon(imageVector = ImageVector.vectorResource(playState.res), tint = playState.color ?: buttonColor, contentDescription = "playState", modifier = Modifier.background(if (episode.playState >= EpisodeState.SKIPPED.code) Color.Green.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surface).size(16.dp))
-                                                if (episode.rating != Rating.UNRATED.code) Icon(imageVector = ImageVector.vectorResource(Rating.fromCode(episode.rating).res), tint = buttonColor, contentDescription = "rating", modifier = Modifier.size(16.dp))
-                                                if (episode.mediaType == MediaType.VIDEO) Icon(imageVector = ImageVector.vectorResource(R.drawable.ic_videocam), tint = textColor, contentDescription = "isVideo", modifier = Modifier.size(16.dp))
-                                                val dateSizeText = remember(episode.id, episode.duration, episode.size) { " · " + durationStringFull(episode.duration) + (if (episode.size > 0) " · " + formatShortFileSize(episode.size) else "") }
-                                                Text(dateSizeText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            }
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                val dateSizeText = remember { formatDateTimeFlex(episode.pubDate) }
-                                                Text(dateSizeText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                val pubDateText = remember { formatDateTimeFlex(episode.pubDate) }
+                                                Text(pubDateText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                                 if (episode.viewCount > 0) {
                                                     val viewText = remember { " · " + formatLargeInteger(episode.viewCount) }
                                                     Text(viewText, color = textColor, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -460,10 +454,10 @@ fun EpisodeLazyColumn(episodes: List<Episode>, feed: Feed? = null, isExternal: B
                                             Logd(TAG) { "title: ${episode.feed?.title}" }
                                             Text(episode.feed?.title ?: "", color = textColor, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             when (statusRowMode) {
-                                                StatusRowMode.Comment -> Comment()
-                                                StatusRowMode.Tags -> Tags()
-                                                StatusRowMode.Todos -> Todos()
-                                                else -> StatusRow()
+                                                StatusRowMode.Comment -> CommentRow()
+                                                StatusRowMode.Tags -> TagsRow()
+                                                StatusRowMode.Todos -> TodosRow()
+                                                else -> StatusRow(true)
                                             }
                                         }
                                     }

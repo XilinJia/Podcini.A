@@ -18,6 +18,7 @@ import ac.mdiq.podcini.utils.Logt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
@@ -81,15 +82,13 @@ class PlaybackStarter(private val media: Episode) {
                     return
                 }
                 Logd(TAG) { "aCtrlFuture: ${aCtrlFuture != null} player status: ${player.status}" }
-                player.shouldRepeatFlow.value = repeat
+                player.shouldRepeatFlow.update { repeat }
                 Logd(TAG) { "start: statusFlow: ${player.status} sameMedia: $sameMedia" }
                 player.isStreaming = shouldStreamThisTime
                 player.widgetId = widgetId
                 if (!isAutoController && (!player.isPlaying || media_.id != player.curMediaFlow.value?.id) && (media_.forceVideo || (media_.feed?.videoModePolicy != VideoMode.AUDIO_ONLY && appPrefsFlow!!.value.videoPlaybackMode != VideoMode.AUDIO_ONLY.code && media_.mediaType == MediaType.VIDEO))) {
-//                    player.playingVideoFlow.value = true
                     sheetState.value = SheetPos.Expanded
                 }
-//                else player.playingVideoFlow.value = false
                 when {
                     player.isPlaying -> {
                         player.pause(false)
@@ -115,7 +114,7 @@ class PlaybackStarter(private val media: Episode) {
                         player.prepareMedia(media_, shouldStreamThisTime, startWhenPrepared = startImmediately, prepareImmediately = true, audioOnly = audioOnly, forceReset = forcePlaybackReset)
                     }
                     else -> {
-                        player.playWhenReadyFlow.value = true
+                        player.playWhenReadyFlow.update { true }
                         player.setAsCurMedia(media_)
                         player.reprepareMedia()
                     }

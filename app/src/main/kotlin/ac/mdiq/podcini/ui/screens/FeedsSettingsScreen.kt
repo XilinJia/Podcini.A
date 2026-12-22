@@ -844,12 +844,23 @@ fun FeedsSettingsScreen() {
             }
 
             var useEpisodeImage by remember { mutableStateOf(feedToSet.useEpisodeImage) }
+            var useWideLayout by remember { mutableStateOf(feedToSet.useWideLayout) }
             TitleSummarySwitch(R.string.use_episode_image, R.string.use_episode_image_summary, R.drawable.outline_broken_image_24, useEpisodeImage) {
                 useEpisodeImage = it
-                appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.useEpisodeImage = it } } }
+                appIOScope.launch {
+                    realm.write {
+                        for (f in feedsToSet) {
+                            val f_ = findLatest(f)
+                            f_?.useEpisodeImage = it
+                            if (!it) {
+                                useWideLayout = false
+                                f_?.useWideLayout = false
+                            }
+                        }
+                    }
+                }
             }
-            if (feedsToSet.size > 1 || useEpisodeImage) {
-                var useWideLayout by remember { mutableStateOf(feedToSet.useWideLayout) }
+            if (useEpisodeImage) {
                 TitleSummarySwitch(R.string.use_wide_layout, R.string.use_wide_layout_summary, R.drawable.rounded_responsive_layout_24, useWideLayout) {
                     useWideLayout = it
                     appIOScope.launch { realm.write { for (f in feedsToSet) { findLatest(f)?.useWideLayout = it } } }

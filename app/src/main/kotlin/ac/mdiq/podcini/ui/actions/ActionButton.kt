@@ -30,7 +30,6 @@ import ac.mdiq.podcini.storage.database.deleteEpisodesWarnLocalRepeat
 import ac.mdiq.podcini.storage.database.deleteMedia
 import ac.mdiq.podcini.storage.database.isDownloadable
 import ac.mdiq.podcini.storage.database.prefStreamOverDownload
-
 import ac.mdiq.podcini.storage.database.upsert
 import ac.mdiq.podcini.storage.database.upsertBlk
 import ac.mdiq.podcini.storage.model.DownloadResult.Companion.logDownloadResult
@@ -73,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.coroutines.cancellation.CancellationException
@@ -194,20 +194,20 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
                 if (fileNotExist()) return
                 if (activeTheatresCount.value == 1) {
                     PlaybackStarter(item).start(0)
-                    actQueueFlow.value = tmpQueue()
+                    actQueueFlow.update { tmpQueue() }
                 } else askForPlayer { i->
                     PlaybackStarter(item).start(i)
-                    actQueueFlow.value = tmpQueue()
+                    actQueueFlow.update { tmpQueue() }
                 }
             }
             ButtonTypes.PLAY_REPEAT -> {
                 if (fileNotExist()) return
                 if (activeTheatresCount.value == 1) {
                     PlaybackStarter(item).setToRepeat(true).start(0)
-                    actQueueFlow.value = tmpQueue()
+                    actQueueFlow.update { tmpQueue() }
                 } else askForPlayer { i->
                     PlaybackStarter(item).setToRepeat(true).start(i)
-                    actQueueFlow.value = tmpQueue()
+                    actQueueFlow.update { tmpQueue() }
                 }
             }
             ButtonTypes.REPEAT_THIS -> {
@@ -215,7 +215,7 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
                     for (i in 0..1) {
                         if (item.id != theatres[i].mPlayerFlow.value?.curMediaFlow?.value?.id) continue
                         val player = theatres[i].mPlayerFlow.value!!
-                        player.shouldRepeatFlow.value = true
+                        player.shouldRepeatFlow.update { true }
                         player.setRepeat(true)
                         return
                     }
@@ -238,10 +238,10 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
                     checkStreamPermission {
                         if (activeTheatresCount.value == 1) {
                             PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(0)
-                            actQueueFlow.value = tmpQueue()
+                            actQueueFlow.update { tmpQueue() }
                         } else askForPlayer { i ->
                             PlaybackStarter(item).shouldStreamThisTime(true).setToRepeat(true).start(i)
-                            actQueueFlow.value = tmpQueue()
+                            actQueueFlow.update { tmpQueue() }
                         }
                     }
                 }
@@ -250,10 +250,10 @@ class ActionButton(var item: Episode, val feed: Feed? = null, val preferSingle: 
                 checkAccessibility {
                     if (activeTheatresCount.value == 1) {
                         PlaybackStarter(item).shouldStreamThisTime(true).start(0)
-                        actQueueFlow.value = tmpQueue()
+                        actQueueFlow.update { tmpQueue() }
                     } else askForPlayer { i ->
                         PlaybackStarter(item).shouldStreamThisTime(true).start(i)
-                        actQueueFlow.value = tmpQueue()
+                        actQueueFlow.update { tmpQueue() }
                     }
                 }
             }

@@ -20,6 +20,7 @@ import ac.mdiq.podcini.utils.NetworkUtils.cancelMonitorNetwork
 import ac.mdiq.podcini.utils.NetworkUtils.monitorNetwork
 import ac.mdiq.podcini.utils.timeIt
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 
 object AppConfig {
@@ -55,7 +56,7 @@ object AppConfig {
 
             timeIt("ClientConfigurator Init ends ")
 
-            isInitialized.value = true
+            isInitialized.update { true }
         } finally { synchronized(initLock) { initializing = false } }
     }
 

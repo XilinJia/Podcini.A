@@ -103,7 +103,6 @@ class PodciniWidget : GlanceAppWidget() {
 
         provideContent { GlanceTheme {
             Logd(TAG) { "provideGlance in provideContent id: $id" }
-
             val prefs = currentState<Preferences>()
             val json = prefs[stringPreferencesKey("episodes")] ?: "[]"
             val episodes = Json.decodeFromString<List<WidgetEpisode>>(json)
@@ -147,7 +146,7 @@ class PodciniWidget : GlanceAppWidget() {
                         }
                     }
                 }
-                val buttonSize = 60.dp
+                val buttonSize = 55.dp
                 Row(modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 5.dp),  horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(provider = ImageProvider(R.drawable.outline_smart_display_24), contentDescription = "PlayerUI", colorFilter = ColorFilter.tint(buttonColorProvider),
                         modifier = GlanceModifier.padding(end = 5.dp).size(buttonSize).clickable(actionStartActivity<PlayerUIActivity>(), rippleOverride = R.drawable.widget_ripple).background(ImageProvider(R.drawable.widget_ripple)))
@@ -178,17 +177,20 @@ class RefreshAction : ActionCallback {
         Logd(TAG) { "RefreshAction onAction" }
         val queueId = parameters[QUEUE_ID_KEY]
         if (queueId == null) {
-            Loge("RefreshAction", "queueId from parameter is null.")
+            Loge(TAG, "RefreshAction queueId from parameter is null.")
             return
         }
-        val episodes = withContext(Dispatchers.IO) {
-            val queue = realm.query(PlayQueue::class).query("id == $queueId").first().find()
-            queue?.episodesSorted?.take(40)?.map { it.toWidget() } ?: listOf()
+        val [episodes, queueSize] = withContext(Dispatchers.IO) {
+            val queue = realm.query(PlayQueue::class).query("id == $0", queueId).first().find()
+            val sorted = queue?.episodesSorted.orEmpty()
+            sorted.take(40).map { it.toWidget() } to sorted.size
         }
+        Logd(TAG) { "RefreshAction fetched ${episodes.size} / $queueSize episodes for queue $queueId" }
         val json = Json.encodeToString(episodes)
         updateAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId) { prefs ->
             prefs.toMutablePreferences().apply {
                 this[stringPreferencesKey("episodes")] = json
+                this[intPreferencesKey("queue_size")] = queueSize
                 this[stringPreferencesKey("update_type")] = "update"
             }
         }

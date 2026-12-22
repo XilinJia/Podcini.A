@@ -1,10 +1,18 @@
+# 12.29.2
+
+* in Episodes lists, amended Wide layout to have a full status icons
+* fixed active queue not properly set when starting a new media from a different queue
+* likely fixed issue "Widget sometimes restarts the just-finished episode" #24
+* likely fixed issue "Widget queue does not update" #23
+* media3 updates
+
 # 12.29.1
 
 * tuned efficiency of Player
 * in EpisodeInfo and PlayerDetailed
 	* chapters' and marks' timestampts are shown in flexible format
 	* current chapter is highlighted
-* disabled tranferring synthetic feeds to other device (feed id may conflict)
+* disabled transferring synthetic feeds to other device (feed id may conflict)
 
 # 12.29.0
 

@@ -31,6 +31,7 @@ import io.github.xilinjia.krdb.types.annotations.Ignore
 import io.github.xilinjia.krdb.types.annotations.Index
 import io.github.xilinjia.krdb.types.annotations.PrimaryKey
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 
 class Feed : RealmObject {
@@ -300,7 +301,7 @@ class Feed : RealmObject {
         set(q) {
             field = q
             queueId = q?.id ?: -2L
-            feedQueueUpdated.value++
+            feedQueueUpdated.update { it + 1 }
         }
     @Ignore
     val queueText: String

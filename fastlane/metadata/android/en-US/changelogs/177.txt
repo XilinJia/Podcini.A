@@ -1,0 +1,4 @@
+* in Episodes lists, amended Wide layout to have a full status icons
+* fixed active queue not properly set when starting a new media from a different queue
+* likely fixed issue "Widget sometimes restarts the just-finished episode" #24
+* likely fixed issue "Widget queue does not update" #23

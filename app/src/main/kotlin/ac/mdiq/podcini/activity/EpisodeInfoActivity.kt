@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.xilinjia.krdb.ext.query
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 private const val TAG = "EpisodeInfoActivity"
 
@@ -64,7 +65,7 @@ class EpisodeInfoActivity : ComponentActivity() {
             }
         }
 
-        currentEpisodeId.value = intent.getLongExtra("episode_info_id", -1L)
+        currentEpisodeId.update { intent.getLongExtra("episode_info_id", -1L) }
 
         window.setLayout(
             (resources.displayMetrics.widthPixels * 0.95).toInt(),
@@ -86,7 +87,7 @@ class EpisodeInfoActivity : ComponentActivity() {
         super.onNewIntent(intent)
         Logd(TAG) { "onNewIntent" }
         setIntent(intent)
-        currentEpisodeId.value = intent.getLongExtra("episode_info_id", -1L)
+        currentEpisodeId.update { intent.getLongExtra("episode_info_id", -1L) }
     }
 
 //    override fun onResume() {

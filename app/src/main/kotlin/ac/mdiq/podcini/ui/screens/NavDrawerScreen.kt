@@ -70,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.xilinjia.krdb.query.Sort
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 private const val TAG = "NavDrawerScreen"
@@ -185,10 +186,7 @@ fun NavDrawerScreen() {
                 val playersRes = if (theatresCount == 1) R.drawable.teaser else R.drawable.ic_launcher_foreground
                 AsyncImage(model = playersRes, contentDescription = "Players", modifier = Modifier.height(24.dp).clickable {
                     Logd(TAG) { "activeTheatres: $theatresCount" }
-                    activeTheatresCount.value = if (theatresCount == 1) 2 else {
-                        playbackService?.shutdownPlayer(1)
-                        1
-                    }
+                    activeTheatresCount.update { if (theatresCount == 1) 2 else { playbackService?.shutdownPlayer(1); 1 } }
                     playerMinHeight = if (activeTheatresCount.value == 1) 100 else 210
                     playbackService?.switchPlayersMode()
                 })

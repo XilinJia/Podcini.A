@@ -55,6 +55,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.core.net.toUri
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class StreamsManager(val media: Episode, val useCache: Boolean = true) {
@@ -85,8 +86,8 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
     var forceFetch = false
 
     init {
-        bitrateFlow.value = 0
-        resolutionFlow.value = ""
+        bitrateFlow.update { 0 }
+        resolutionFlow.update { "" }
         setAudioStream()
         useVCodex = "Any"
         useResolution = null
@@ -159,15 +160,15 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         Logd(TAG) { "chooseAudioSpec asl: ${asl.size}" }
         if (asl.isEmpty()) {
             Loge(TAG, "chooseAudioSpec: eligible audio stream list is empty.\nAvailable languages: ${curLocales.joinToString()}.\nYou prefer: ${prefLocales.joinToString()}")
-            bitrateFlow.value = 0
-            resolutionFlow.value = ""
+            bitrateFlow.update { 0 }
+            resolutionFlow.update { "" }
             curAudioSpec = null
             return
         }
         if (useABPS > 0) {
             val audioSpec = asl.filter { it.averageBitrate == useABPS }.filter { useCodex == "Any" || it.codec == useCodex }.firstOrNull { useLocale == null || it.audioLocale == useLocale }
             if (audioSpec != null) {
-                bitrateFlow.value = audioSpec.bitrate
+                bitrateFlow.update { audioSpec.bitrate }
                 curAudioSpec = audioSpec
                 Logd(TAG) { "chooseAudioSpec useABPS use audio quality: ${audioSpec.bitrate} codec: ${audioSpec.codec}" }
                 Logd(TAG) { "chooseAudioSpec: useABPS ${audioSpec.url}" }
@@ -199,7 +200,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         }
 
         val audioSpec = if (audioIndex >= 0 && audioIndex < asl.size) asl[audioIndex] else null
-        bitrateFlow.value = audioSpec?.bitrate ?: 0
+        bitrateFlow.update { audioSpec?.bitrate ?: 0 }
         Logd(TAG) { "chooseAudioSpec use audio quality: ${audioSpec?.bitrate} forceVideo: ${media.forceVideo}" }
         Logd(TAG) { "chooseAudioSpec: ${audioSpec?.url}" }
         curAudioSpec = audioSpec
@@ -221,7 +222,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
                 else -> vSpecs.firstOrNull { it.codec == useVCodex && it.resolution == useResolution }
             }
             if (videoSpec != null) {
-                resolutionFlow.value = videoSpec.resolution ?: ""
+                resolutionFlow.update { videoSpec.resolution ?: "" }
                 Logd(TAG) { "chooseVideoSpec useResolution use video quality: ${videoSpec.resolution} vcodec: ${videoSpec.codec}" }
                 if (muxed) curMuxedSpec = videoSpec
                 else curVideoSpec = videoSpec
@@ -249,7 +250,7 @@ class StreamsManager(val media: Episode, val useCache: Boolean = true) {
         for (i in vSpecs.indices) Logd(TAG) { "chooseVideoSpec $i ${vSpecs[i].bitrate} ${vSpecs[i].fps} ${vSpecs[i].codec} ${vSpecs[i].deliveryMethod} ${vSpecs[i].resolution} ${vSpecs[i].url}" }
 
         val videoSpec = vSpecs[videoIndex]
-        resolutionFlow.value = videoSpec.resolution ?: ""
+        resolutionFlow.update { videoSpec.resolution ?: "" }
         Logd(TAG) { "chooseVideoSpec use video quality: ${videoSpec.resolution} vcodec: ${videoSpec.codec}" }
         if (muxed) curMuxedSpec = videoSpec
         else curVideoSpec = videoSpec

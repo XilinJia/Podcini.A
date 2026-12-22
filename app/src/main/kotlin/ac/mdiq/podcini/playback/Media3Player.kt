@@ -56,6 +56,7 @@ import android.os.ext.SdkExtensions
 import android.util.Base64
 import android.util.Pair
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -123,6 +124,7 @@ import io.github.xilinjia.krdb.ext.toRealmList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -214,8 +216,8 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                     Logd(TAG) { "exoplayerListener onPlaybackStateChanged $playbackState" }
                     Logd(TAG) { "onPlaybackStateChanged state=$playbackState " + "playWhenReady=${exoPlayer?.playWhenReady} " + "isPlaying=${exoPlayer?.isPlaying} " + "position=${exoPlayer?.currentPosition} " + "buffered=${exoPlayer?.bufferedPosition} " + "bufferedDuration=${exoPlayer?.totalBufferedDuration} " + "isLoading=${exoPlayer?.isLoading}" }
                     when (playbackState) {
-                        STATE_BUFFERING -> bufferedPercentFlow.value = BUFFERING_STARTED
-                        STATE_READY -> bufferedPercentFlow.value = BUFFERING_ENDED
+                        STATE_BUFFERING -> bufferedPercentFlow.update { BUFFERING_STARTED }
+                        STATE_READY -> bufferedPercentFlow.update { BUFFERING_ENDED }
                         STATE_ENDED -> {
                             val currentPos = exoPlayer?.currentPosition ?: 0L
                             val totalDuration = exoPlayer?.duration ?: 0L
@@ -243,7 +245,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                 }
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     Logd(TAG) { "onPlayWhenReadyChanged value=$playWhenReady reason=$reason state=${exoPlayer?.playbackState} isPlaying=${exoPlayer?.isPlaying}" }
-                    playWhenReadyFlow.value = playWhenReady
+                    playWhenReadyFlow.update { playWhenReady }
                 }
                 override fun onPositionDiscontinuity(oldPosition: PositionInfo, newPosition: PositionInfo, reason: Int) {
                     Logd(TAG) { "onPositionDiscontinuity ${oldPosition.positionMs} ${newPosition.positionMs} $reason" }
@@ -277,7 +279,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                         }
                     }
                     if (events.contains(Player.EVENT_IS_LOADING_CHANGED) || events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)) {
-                        bufferedPercentFlow.value = player.bufferedPercentage
+                        bufferedPercentFlow.update { player.bufferedPercentage }
                         Logd(TAG) { "onEvents buffered: ${bufferedPercentFlow.value}" }
                         curMediaFlow.value?.let { media->
                             val curDuration = media.duration
@@ -291,7 +293,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                     }
                 }
                 override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                    curPlayerSpeedFlow.value = playbackParameters.speed
+                    curPlayerSpeedFlow.update { playbackParameters.speed }
                 }
                 override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
                     Logd(TAG) { "exoplayerListener onMediaItemTransition $reason" }
@@ -466,14 +468,16 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                         for (i in 0 until group.length) {
                             if (group.isTrackSelected(i)) {
                                 val format = group.getTrackFormat(i)
-                                mimeTypeFlow.value = when {
-                                    format.sampleMimeType.isNullOrBlank() -> ""
-                                    format.sampleMimeType!!.contains(BASE_TYPE_AUDIO) -> format.sampleMimeType!!.replace("$BASE_TYPE_AUDIO/", "")
-                                    format.sampleMimeType!!.contains(BASE_TYPE_VIDEO) -> format.sampleMimeType!!.replace("$BASE_TYPE_VIDEO/", "")
-                                    format.sampleMimeType!!.contains(BASE_TYPE_APPLICATION) -> format.sampleMimeType!!.replace("$BASE_TYPE_APPLICATION/", "")
-                                    else -> format.sampleMimeType!!
+                                mimeTypeFlow.update {
+                                    when {
+                                        format.sampleMimeType.isNullOrBlank() -> ""
+                                        format.sampleMimeType!!.contains(BASE_TYPE_AUDIO) -> format.sampleMimeType!!.replace("$BASE_TYPE_AUDIO/", "")
+                                        format.sampleMimeType!!.contains(BASE_TYPE_VIDEO) -> format.sampleMimeType!!.replace("$BASE_TYPE_VIDEO/", "")
+                                        format.sampleMimeType!!.contains(BASE_TYPE_APPLICATION) -> format.sampleMimeType!!.replace("$BASE_TYPE_APPLICATION/", "")
+                                        else -> format.sampleMimeType!!
+                                    }
                                 }
-                                channelCountFlow.value = format.channelCount
+                                channelCountFlow.update { format.channelCount }
                                 Logd(TAG) { "exoplayerListener onTracksChanged $i ${format.averageBitrate} ${format.bitrate}" }
                                 if (format.averageBitrate != Format.NO_VALUE) streamsManager.bitrateFlow.value = format.averageBitrate
                                 return@forEach
@@ -504,7 +508,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             withContext(Dispatchers.Main) {
                 val pct = exoPlayer!!.bufferedPercentage
                 if (bufferedPercentFlow.value != pct) {
-                    bufferedPercentFlow.value = pct
+                    bufferedPercentFlow.update { pct }
                     Logd(TAG) { "getPlayerBuffer updated: ${bufferedPercentFlow.value}" }
                 }
             }
@@ -767,7 +771,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             if (!streamsManager.curMuxedSpec?.url.isNullOrBlank()) {
                 val vSource = DefaultMediaSourceFactory(context).createMediaSource(MediaItem.Builder().setMediaMetadata(metadata).setTag(metadata).setUri(streamsManager.curMuxedSpec!!.url!!.toSafeUri()).build())
                 mSource = vSource
-                playingVideoFlow.value = true
+                playingVideoFlow.update { true }
                 playingMuxedVideo = true
             } else Loge(TAG, "videoStream or url is null or blank")
         }
@@ -867,7 +871,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                 val audioSource = DefaultMediaSourceFactory(recordingFactory!!).createMediaSource(MediaItem.Builder().setMediaMetadata(metadata).setTag(metadata).setUri(audioUri).setCustomCacheKey(media.id.toString()).build())
                 val videoSource = DefaultMediaSourceFactory(context).createMediaSource(MediaItem.Builder().setMediaMetadata(metadata).setTag(metadata).setUri(videoUri).build())
                 mediaSource = MergingMediaSource(videoSource, audioSource)
-                playingVideoFlow.value = true
+                playingVideoFlow.update { true }
             }
         } else {
             val uri = mediaUrl.toSafeUri()
@@ -919,7 +923,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
     private fun setPlaybackParams() {
         castPlayer?.playbackParameters = playbackParameters
-        curPlayerSpeedFlow.value = playbackParameters.speed
+        curPlayerSpeedFlow.update { playbackParameters.speed }
     }
 
     override fun setPlaybackParams(speed: Float, pitch: Float) {
@@ -987,11 +991,12 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             val glanceId = manager.getGlanceIds(PodciniWidget::class.java).find { it.toString() == widgetId }
             glanceId?.let { id ->
                 val episodes = actQueueFlow.value.episodesSorted.take(40).map { it.toWidget() }
-                Logd(TAG) { "notifyWidget: episodes: ${episodes.size}" }
+                Logd(TAG) { "notifyWidget: episodes: ${episodes.size} actQueue: ${actQueueFlow.value.name}" }
                 val json = Json.encodeToString(episodes)
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
                     prefs.toMutablePreferences().apply {
                         this[stringPreferencesKey("episodes")] = json
+                        this[intPreferencesKey("queue_size")] = episodes.size
                         this[stringPreferencesKey("update_type")] = "update"
                     }
                 }
@@ -1027,7 +1032,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         } catch (e: Exception) { LogsFor(TAG, curMediaFlow.value?.id, e) }
         release()
         status = PlayerStatus.STOPPED
-        playWhenReadyFlow.value = false
+        playWhenReadyFlow.update { false }
     }
 
     override fun setAudioTrack(track: Int) {
@@ -1153,7 +1158,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 
         fun startRecording(startPositionMs: Long, bitrate: Int, tmpDir: UnifiedFile) {
             if (!isRecordingFlow.value) {
-                isRecordingFlow.value = true
+                isRecordingFlow.update { true }
                 this.bitrate = bitrate
                 clipTempFile = tmpDir / "clip_temp_${nowInMillis()}.tmp"
                 clipTempFos = clipTempFile!!.sink().buffer()
@@ -1166,7 +1171,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         fun stopRecording(endPositionMs: Long): UnifiedFile? {
             Logd(TAG) { "stopRecording isRecording: ${isRecordingFlow.value}" }
             if (isRecordingFlow.value) {
-                isRecordingFlow.value = false
+                isRecordingFlow.update { false }
                 clipTempFos?.flush()
                 clipTempFos?.close()
                 val endByte = (endPositionMs * bitrate / 8 / 1000)

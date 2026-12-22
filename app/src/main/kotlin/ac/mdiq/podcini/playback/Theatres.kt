@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val TAG = "Theatres"
@@ -94,7 +95,7 @@ internal fun startTheatres() {
             Logd(TAG) { "curMediaFlow.value from preference: ${player?.curMediaFlow?.value?.title}" }
             player?.curMediaFlow?.value?.let {
                 val qes = realm.query(QueueEntry::class).query("episodeId == ${it.id}").find()
-                if (qes.isNotEmpty()) realm.query(PlayQueue::class).query("id == ${qes[0].queueId}").first().find()?.let { q-> actQueueFlow.value = q }
+                if (qes.isNotEmpty()) realm.query(PlayQueue::class).query("id == ${qes[0].queueId}").first().find()?.let { q-> actQueueFlow.update { q } }
             }
             theatres[i].curStateMonitor?.cancel()
             theatres[i].curStateMonitor = null
