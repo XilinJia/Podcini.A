@@ -520,21 +520,19 @@ fun ProgressBar(vm: AVPlayerVM) {
     val player_ by theatres[vm.playerId].mPlayerFlow.collectAsStateWithLifecycle()
     val player = player_
     val episode by player_?.curMediaFlow?.collectAsStateWithLifecycle() ?: remember { mutableStateOf(null) }
-    val bufferValue by player?.bufferedPercentFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
+    val positionValue by player?.positionFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
     Box(modifier = Modifier.fillMaxWidth()) {
+        val bufferValue by player?.bufferedPercentFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
         val range = 0f..(episode?.duration ?: 0).coerceAtLeast(30_000).toFloat()
-        val targetPosition = (episode?.position ?: 0).toFloat().coerceIn(range.start, range.endInclusive)
+        val targetPosition = positionValue.toFloat().coerceIn(range.start, range.endInclusive)
         val sliderState = remember(range) { SliderState(value = targetPosition, steps = 0, trackRange = range) }
-        LaunchedEffect(episode?.position, sliderState.isDragging) { if (!sliderState.isDragging && sliderState.value != targetPosition) sliderState.value = targetPosition }
+        LaunchedEffect(positionValue, sliderState.isDragging) { if (!sliderState.isDragging && sliderState.value != targetPosition) sliderState.value = targetPosition }
         val actColor = buttonColor
         val inActColor = MaterialTheme.colorScheme.secondaryFixedDim
-        val distColor = remember { distinctColorOf(actColor, inActColor) }
+        val distColor = remember(actColor, inActColor) { distinctColorOf(actColor, inActColor) }
         Slider(state = sliderState, modifier = Modifier.padding(top = 2.dp).height(12.dp), colors = SliderDefaults.colors(activeTrackColor = actColor, inactiveTrackColor = inActColor),
             onValueChange = { sliderState.value = it },
-            onValueChangeFinished = {
-                Logd(TAG) { " sliderState: ${sliderState.value}"}
-                player?.seekTo(sliderState.value.toInt())
-            })
+            onValueChangeFinished = { player?.seekTo(sliderState.value.toInt()) })
         LinearProgressIndicator(progress = { 0.01f*bufferValue }, color = distColor.copy(alpha = 0.3f), trackColor = inActColor, modifier = Modifier.height(4.dp).fillMaxWidth().align(Alignment.BottomStart))
         if (sliderState.isDragging) {
             val progressFraction by remember(sliderState, range) {
@@ -543,11 +541,11 @@ fun ProgressBar(vm: AVPlayerVM) {
                     if (span <= 0f) 0f else ((sliderState.value - range.start) / span).coerceIn(0f, 1f)
                 }
             }
-            Text(durationStringFull(sliderState.value.toInt()), color = distColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.align(if (progressFraction < 0.5f) Alignment.CenterEnd else Alignment.CenterStart))
+            Text(durationStringFull(sliderState.value.toInt()), color = Color.Red, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, modifier = Modifier.background(color = distColor).align(if (progressFraction < 0.5f) Alignment.CenterEnd else Alignment.CenterStart))
         } else Text(durationStringFull(episode?.duration?:0), color = distColor, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.BottomCenter))
     }
     Row {
-        val pastText = remember(episode?.position) { if (episode == null) "" else durationStringAdapt(episode!!.position) + " *" + durationStringAdapt(episode!!.timeSpent.toInt()) }
+        val pastText = remember(positionValue, episode?.timeSpent) { if (episode == null) "" else durationStringAdapt(positionValue) + " *" + durationStringAdapt(episode!!.timeSpent.toInt()) }
         Text(pastText, color = textColor, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.weight(1f))
         val bitrate by player?.streamsManager?.bitrateFlow?.collectAsStateWithLifecycle() ?: remember { mutableIntStateOf(0) }
@@ -562,9 +560,9 @@ fun ProgressBar(vm: AVPlayerVM) {
         Text(info, color = textColor, style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.weight(1f))
         val curPlayerSpeed by player?.curPlayerSpeedFlow?.collectAsStateWithLifecycle() ?: remember { mutableFloatStateOf(1f) }
-        val lengthText = remember(curPlayerSpeed, episode?.position) {  run {
+        val lengthText = remember(curPlayerSpeed, positionValue) {  run {
             if (episode == null) return@run ""
-            val remainingTime = max((episode!!.duration - episode!!.position), 0)
+            val remainingTime = max((episode!!.duration - positionValue), 0)
             val onSpeed = if (curPlayerSpeed > 0 && abs(curPlayerSpeed-1f) > 0.001) (remainingTime / curPlayerSpeed).toInt() else 0
             (if (onSpeed > 0) "*" + durationStringAdapt(onSpeed) else "") + " -" + durationStringAdapt(remainingTime)
         } }

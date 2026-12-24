@@ -349,7 +349,7 @@
     <string name="pref_stream_over_download_sum">Stream-Button anstatt Download-Button in Listen anzeigen</string>
     <string name="pref_low_quality_on_mobile_title">Bevorzuge niedrige Qualität auf dem Handy</string>
     <string name="pref_low_quality_on_mobile_sum">Im gemessenen Netzwerk werden nur Medien mit niedriger Qualität (falls verfügbar) abgerufen</string>
-    <string name="pref_use_adaptive_progress_title">Aktualisierungsfortschritt adaptiv</string>
+
     <string name="pref_use_adaptive_progress_sum">Aktualisieren Sie den Fortschritt in einem anpassungsfähigen Intervall als höher von 5 Sekunden oder 2 Prozent der Mediendauer. Dies spart etwas Energie. Andernfalls wird es alle 5 Sekunden aktualisiert.</string>
     <string name="pref_metered_network_title">Gemessene Netzwerkeinstellungen</string>
     <string name="pref_mobileUpdate_sum">Auswählen, was über mobile Daten erlaubt sein soll</string>

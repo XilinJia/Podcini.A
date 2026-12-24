@@ -353,7 +353,7 @@
     <string name="pref_stream_over_download_sum">Wyświetl przycisk streamu zamiast przycisku pobierania na listach</string>
     <string name="pref_low_quality_on_mobile_title">Preferuj niską jakość na urządzeniu mobilnym</string>
     <string name="pref_low_quality_on_mobile_sum">W sieci mierzonej pobierane są tylko media niskiej jakości (jeśli są dostępne)</string>
-    <string name="pref_use_adaptive_progress_title">Aktualizuj postępy adaptacyjnie</string>
+
     <string name="pref_use_adaptive_progress_sum">Aktualizuj postęp w okresie adaptacyjnym ustawionym jako wyższy z 5 sekund lub 2 % czasu trwania mediów. To oszczędza trochę energii. W przeciwnym razie aktualizuje się co 5 sekund.</string>
     <string name="pref_metered_network_title">Ustawienia sieci</string>
     <string name="pref_mobileUpdate_sum">Wybierz co ma być dozwolone przy połączeniu poprzez sieć komórkową</string>

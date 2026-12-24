@@ -351,7 +351,7 @@
     <string name="pref_stream_over_download_sum">Відображати кнопку стріму замість кнопки завантаження у списках</string>
     <string name="pref_low_quality_on_mobile_title">Віддавати перевагу низькій якості на мобільній мережі</string>
     <string name="pref_low_quality_on_mobile_sum">У мережі обмежено лише низька якість медіа (якщо доступно)</string>
-    <string name="pref_use_adaptive_progress_title">Оновити прогрес адаптивно</string>
+
     <string name="pref_use_adaptive_progress_sum">Оновити прогрес за інтервалом адаптивного задання як 5 секунд або 2 відсотки часу у ЗМІ. Це економить деяку енергію. В іншому випадку воно оновлюється кожні 5 секунд.</string>
     <string name="pref_metered_network_title">Налаштування мережі з тарифікацією</string>
     <string name="pref_mobileUpdate_sum">Виберіть, що має бути дозволено через мобільне з\'єднання для передачі даних</string>

@@ -435,7 +435,7 @@
     <string name="pref_stream_over_download_sum">Listelerde indirme düğmesi yerine akış düğmesini göster</string>
     <string name="pref_low_quality_on_mobile_title">Mobilde düşük kaliteyi tercih et</string>
     <string name="pref_low_quality_on_mobile_sum">Ölçülü ağda, yalnızca düşük kaliteli medya (varsa) alınır</string>
-    <string name="pref_use_adaptive_progress_title">İlerlemeyi uyarlanabilir şekilde güncelle</string>
+
     <string name="pref_use_adaptive_progress_sum">İlerlemeyi, medya süresinin %2\'si veya 5 saniye olanın daha yüksek olduğu uyarlanabilir bir aralıkta güncelleyin. Bu, biraz enerji tasarrufu sağlar. Aksi takdirde her 5 saniyede bir güncellenir.</string>
     <string name="pref_metered_network_title">Ölçülü ağ ayarları</string>
     <string name="pref_mobileUpdate_sum">Mobil veri bağlantısında neyin izin verileceğini seçin</string>

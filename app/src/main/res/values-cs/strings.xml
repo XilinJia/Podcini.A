@@ -350,7 +350,7 @@
     <string name="pref_stream_over_download_sum">Zobrazit tlačítko streamovat místo tlačítka stáhnout v seznamech.</string>
     <string name="pref_low_quality_on_mobile_title">Preferovat nízkou kvalitu na mobilu</string>
     <string name="pref_low_quality_on_mobile_sum">Na měřené síti se načítají pouze média nízké kvality (pokud jsou k dispozici)</string>
-    <string name="pref_use_adaptive_progress_title">Aktualizovat postup adaptivně</string>
+
     <string name="pref_use_adaptive_progress_sum">Aktualizujte průběh v adaptivním intervalu nastaveném jako vyšší z 5 sekund nebo 2 procent doby trvání média. Toto ušetří nějakou energii. V opačném případě je aktualizováno každých 5 sekund.</string>
     <string name="pref_metered_network_title">Nastavení sítě</string>
     <string name="pref_mobileUpdate_sum">Vyberte, co by mělo být povoleno přes mobilní data</string>

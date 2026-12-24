@@ -232,9 +232,6 @@ fun PlaybackScreen() {
                 appIOScope.launch { upsert(appPrefs) { p-> p.lowQualityOnMobile = it } }
             }
         }
-        TitleSummarySwitchRow(R.string.pref_use_adaptive_progress_title, R.string.pref_use_adaptive_progress_sum, appPrefs.useAdaptiveProgressUpdate) {
-            appIOScope.launch { upsert(appPrefs) { p-> p.useAdaptiveProgressUpdate = it } }
-        }
         var showVideoModeDialog by remember { mutableStateOf(false) }
         if (showVideoModeDialog) VideoModeDialog(initMode =  VideoMode.fromCode(appPrefs.videoPlaybackMode), isDemuxed = false, muxed = appPrefs.useMuxedVideo, onDismiss = { showVideoModeDialog = false }) { mode, muxed ->
             appIOScope.launch {

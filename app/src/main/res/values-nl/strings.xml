@@ -347,7 +347,7 @@
     <string name="pref_stream_over_download_sum">Toon stream knop in plaats van download knop in lijsten</string>
     <string name="pref_low_quality_on_mobile_title">Bij voorkeur lage kwaliteit op mobiel</string>
     <string name="pref_low_quality_on_mobile_sum">Op gemeten netwerk worden alleen media van lage kwaliteit (indien beschikbaar) opgehaald</string>
-    <string name="pref_use_adaptive_progress_title">Voortgang bijwerken adaptief</string>
+
     <string name="pref_use_adaptive_progress_sum">Update de voortgang in een adaptief interval ingesteld als hoger van 5 seconden of 2 procent van de duur van de media. Dit bespaart wat energie. Anders is het elke 5 seconden bijgewerkt.</string>
     <string name="pref_metered_network_title">Gemeten netwerk instellingen</string>
     <string name="pref_mobileUpdate_sum">Kies wat je wilt toestaan via mobiel internet</string>

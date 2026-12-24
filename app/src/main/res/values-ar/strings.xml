@@ -355,7 +355,7 @@
     <string name="pref_stream_over_download_sum">عرض زر البث بدلاً من زر التحميل في القوائم</string>
     <string name="pref_low_quality_on_mobile_title">تفضيل جودة منخفضة على الجوال</string>
     <string name="pref_low_quality_on_mobile_sum">على الشبكة المقياسة، يتم جلب وسائط منخفضة الجودة فقط (إذا كانت متاحة)</string>
-    <string name="pref_use_adaptive_progress_title">تحديث التقدم بشكل متكيف</string>
+
     <string name="pref_use_adaptive_progress_sum">قم بتحديث التقدم في فترة زمنية تكيفية كأعلى من 5 ثوان أو 2 في المائة من مدة وسائل الإعلام. هذا يوفر بعض الطاقة. وإلا يتم تحديثه كل 5 ثوان.</string>
     <string name="pref_metered_network_title">إعدادات الشبكة المقاسة</string>
     <string name="pref_mobileUpdate_sum">حدد ما يجب السماح به أثناء الاتصال على شبكة الجوال</string>

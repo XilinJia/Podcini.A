@@ -347,7 +347,7 @@
     <string name="pref_stream_over_download_sum">Visa knappen för strömming iställer för nedladdning i listor</string>
     <string name="pref_low_quality_on_mobile_title">Föredrar låg kvalitet på mobilen</string>
     <string name="pref_low_quality_on_mobile_sum">På uppmätt nätverk hämtas endast media av låg kvalitet (om tillgängligt)</string>
-    <string name="pref_use_adaptive_progress_title">Uppdatera framsteg adaptivt</string>
+
     <string name="pref_use_adaptive_progress_sum">Uppdatera framstegen i ett adaptivt intervall inställd som den högre av 5 sekunder eller 2 procent av mediernas varaktighet. Detta sparar lite energi. Annars uppdateras den var femte sekund.</string>
     <string name="pref_metered_network_title">Nätverksinställningar för mätare</string>
     <string name="pref_mobileUpdate_sum">Välj vad som ska tillåtas över mobila dataanslutningar</string>

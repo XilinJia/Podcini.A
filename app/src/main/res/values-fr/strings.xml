@@ -350,7 +350,7 @@
     <string name="pref_stream_over_download_sum">Afficher dans les listes le bouton du streaming au lieu de celui du téléchargement</string>
     <string name="pref_low_quality_on_mobile_title">Préférer la mauvaise qualité sur mobile</string>
     <string name="pref_low_quality_on_mobile_sum">Sur le réseau limité, seuls les médias de faible qualité (si disponible) sont récupérés</string>
-    <string name="pref_use_adaptive_progress_title">Mettre à jour la progression de manière adaptative</string>
+
     <string name="pref_use_adaptive_progress_sum">Mettre à jour la progression dans un intervalle adaptatif défini comme plus élevé de 5 secondes ou 2 % de la durée du média. Cela économise de l\'énergie. Sinon, il est mis à jour toutes les 5 secondes.</string>
     <string name="pref_metered_network_title">Paramètres réseau mesurés</string>
     <string name="pref_mobileUpdate_sum">Choisir ce qui est autorisé lorsque la connexion mobile est utilisée</string>

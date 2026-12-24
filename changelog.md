@@ -1,3 +1,11 @@
+# 12.29.3
+
+* when playing next media, update widget in 5 seconds again with queue change
+* decoupled media position updates in Player UI and DB, UI updates promptly 
+* progress always updates to DB adaptively (max of 2% of duration or 5 seconds)
+* in PlayerUI, tuned appearance of drag indicator
+* some dependencies update
+
 # 12.29.2
 
 * in Episodes lists, amended Wide layout to have a full status icons

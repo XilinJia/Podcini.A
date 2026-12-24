@@ -350,7 +350,7 @@
     <string name="pref_stream_over_download_sum">Negli elenchi mostra il tasto stream al posto del tasto download</string>
     <string name="pref_low_quality_on_mobile_title">Preferisci di bassa qualità sul cellulare</string>
     <string name="pref_low_quality_on_mobile_sum">Sulla rete misurata, viene recuperato solo un supporto di bassa qualità (se disponibile)</string>
-    <string name="pref_use_adaptive_progress_title">Aggiorna i progressi adattivamente</string>
+
     <string name="pref_use_adaptive_progress_sum">Aggiornare il progresso in un intervallo adattivo impostato come il più alto di 5 secondi o 2 per cento della durata del supporto. Questo risparmia un po\' di energia. Altrimenti viene aggiornato ogni 5 secondi.</string>
     <string name="pref_metered_network_title">Impostazioni di rete misurate</string>
     <string name="pref_mobileUpdate_sum">Seleziona quali operazioni sono consentite su reti mobili</string>

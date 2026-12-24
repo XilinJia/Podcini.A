@@ -347,7 +347,7 @@
     <string name="pref_stream_over_download_sum">リストのダウンロードボタンの代わりにストリームボタンを表示する</string>
     <string name="pref_low_quality_on_mobile_title">モバイルで低品質を優先</string>
     <string name="pref_low_quality_on_mobile_sum">従量制のネットワークでは、低品質のメディアのみがフェッチされます</string>
-    <string name="pref_use_adaptive_progress_title">適応的に進捗状況を更新</string>
+
     <string name="pref_use_adaptive_progress_sum">適応間隔設定の進行状況を5秒以上、またはメディア期間の2%以上として更新します。 エネルギーを節約します。それ以外の場合は5秒ごとに更新されます。</string>
     <string name="pref_metered_network_title">メートルのネットワーク設定</string>
     <string name="pref_mobileUpdate_sum">モバイルデータ接続時に許可するものを選択します</string>

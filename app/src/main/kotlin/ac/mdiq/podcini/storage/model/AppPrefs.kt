@@ -76,7 +76,6 @@ class AppPrefs: RealmObject {
     var lowQualityOnMobile: Boolean = false
     var speedforwardSpeed: Float = 0.0f
     var skipforwardSpeed: Float = 0.0f
-    var useAdaptiveProgressUpdate: Boolean = true
 
     // Network
     var enqueueDownloaded: Boolean = true
@@ -171,7 +170,6 @@ class AppPrefs: RealmObject {
         if (lowQualityOnMobile != other.lowQualityOnMobile) return false
         if (speedforwardSpeed != other.speedforwardSpeed) return false
         if (skipforwardSpeed != other.skipforwardSpeed) return false
-        if (useAdaptiveProgressUpdate != other.useAdaptiveProgressUpdate) return false
         if (enqueueDownloaded != other.enqueueDownloaded) return false
         if (fetchmediaSizes != other.fetchmediaSizes) return false
         if (checkAvailableSpace != other.checkAvailableSpace) return false
@@ -251,7 +249,6 @@ class AppPrefs: RealmObject {
         result = 31 * result + lowQualityOnMobile.hashCode()
         result = 31 * result + speedforwardSpeed.hashCode()
         result = 31 * result + skipforwardSpeed.hashCode()
-        result = 31 * result + useAdaptiveProgressUpdate.hashCode()
         result = 31 * result + enqueueDownloaded.hashCode()
         result = 31 * result + fetchmediaSizes.hashCode()
         result = 31 * result + checkAvailableSpace.hashCode()

@@ -349,7 +349,7 @@
     <string name="pref_stream_over_download_sum">Afișează butonul de stream în locul butonului de descărcare</string>
     <string name="pref_low_quality_on_mobile_title">Prefer calitate scăzută pe mobil</string>
     <string name="pref_low_quality_on_mobile_sum">În rețeaua contorizată, sunt luate numai medii de calitate scăzută (dacă sunt disponibile)</string>
-    <string name="pref_use_adaptive_progress_title">Actualizează progresul adaptiv</string>
+
     <string name="pref_use_adaptive_progress_sum">Actualizează progresul într-un interval adaptiv setat ca mai mare de 5 secunde sau 2% din durata media. Aceasta economisește ceva energie. În caz contrar, este actualizată la fiecare 5 secunde.</string>
     <string name="pref_metered_network_title">Setări de rețea contorizate</string>
     <string name="pref_mobileUpdate_sum">Selectează ce ar trebui să fie permis să folosească conexiunea de date mobile</string>

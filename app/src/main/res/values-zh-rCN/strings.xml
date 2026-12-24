@@ -427,7 +427,7 @@
     <string name="pref_stream_over_download_sum">在列表中显示流按钮而不是下载按钮</string>
     <string name="pref_low_quality_on_mobile_title">移动时优先选择低质量</string>
     <string name="pref_low_quality_on_mobile_sum">在计量网络上，只获取低质量的媒体 (如果可用)</string>
-    <string name="pref_use_adaptive_progress_title">自适应更新进度</string>
+
     <string name="pref_use_adaptive_progress_sum">在一个自适应间隔中将进度更新为更高的5秒或媒体持续时间的2%。 这节省了一些能量。否则它每5秒更新一次。</string>
     <string name="pref_metered_network_title">计量网络设置</string>
     <string name="pref_mobileUpdate_sum">选择移动数据连接应允许的内容</string>

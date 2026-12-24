@@ -351,7 +351,7 @@
     <string name="pref_stream_over_download_sum">Display stream button instead of download button in lists</string>
     <string name="pref_low_quality_on_mobile_title">Prefer low quality on mobile</string>
     <string name="pref_low_quality_on_mobile_sum">On metered network, only low quality media (if available) is fetched</string>
-    <string name="pref_use_adaptive_progress_title">Update progress adaptively</string>
+
     <string name="pref_use_adaptive_progress_sum">Update the progress in an adaptive interval set as the higher of 5 seconds or 2 percent of the media duration. This saves some energy. Otherwise it\'s updated every 5 seconds.</string>
     <string name="pref_metered_network_title">Metered network settings</string>
     <string name="pref_mobileUpdate_sum">Izberite, kaj naj bo dovoljeno prek mobilne podatkovne povezave</string>

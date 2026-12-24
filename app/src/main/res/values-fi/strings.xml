@@ -347,7 +347,7 @@
     <string name="pref_stream_over_download_sum">Näytä stream-painike listojen latauspainikkeen sijaan</string>
     <string name="pref_low_quality_on_mobile_title">Suosi huonoa laatua mobiililaitteissa</string>
     <string name="pref_low_quality_on_mobile_sum">Mitattuun verkkoon haetaan vain heikkolaatuista mediaa (jos saatavilla)</string>
-    <string name="pref_use_adaptive_progress_title">Päivitä edistyminen mukautuvasti</string>
+
     <string name="pref_use_adaptive_progress_sum">Päivitä edistyminen adaptiivisessa ajassa asetettu korkeampi 5 sekuntia tai 2 prosenttia median kestosta. Tämä säästää energiaa. Muuten se päivitetään 5 sekunnin välein.</string>
     <string name="pref_metered_network_title">Mittatut verkkoasetukset</string>
     <string name="pref_mobileUpdate_sum">Valitse, mikä on sallittua mobiiliyhteydellä</string>

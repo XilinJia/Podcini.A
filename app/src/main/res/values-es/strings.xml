@@ -349,7 +349,7 @@
     <string name="pref_stream_over_download_sum">Mostrar el botón de escuchar en directo en vez del botón de descarga en las listas</string>
     <string name="pref_low_quality_on_mobile_title">Preferir baja calidad en el móvil</string>
     <string name="pref_low_quality_on_mobile_sum">En la red medida, sólo se obtienen medios de baja calidad (si están disponibles)</string>
-    <string name="pref_use_adaptive_progress_title">Actualizar progreso adaptativamente</string>
+
     <string name="pref_use_adaptive_progress_sum">Actualizar el progreso en un intervalo adaptativo establecido como mayor de 5 segundos o el 2 por ciento de la duración de los medios. Esto ahorra algo de energía. De lo contrario, se actualiza cada 5 segundos.</string>
     <string name="pref_metered_network_title">Configuración de red medida</string>
     <string name="pref_mobileUpdate_sum">Seleccionar lo que se debe permitir descargar con datos móviles</string>

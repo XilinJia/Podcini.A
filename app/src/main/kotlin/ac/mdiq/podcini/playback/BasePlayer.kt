@@ -135,6 +135,7 @@ abstract class BasePlayer {
     var curMediaScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     val curMediaFlow = MutableStateFlow<Episode?>(null)
+    val positionFlow = MutableStateFlow(0)
 
     var currentMediaType: MediaType? = MediaType.UNKNOWN
 
@@ -152,9 +153,6 @@ abstract class BasePlayer {
     val mimeTypeFlow = MutableStateFlow("")
     val channelCountFlow = MutableStateFlow(0)
     val shouldRepeatFlow = MutableStateFlow(false)
-
-    private var positionSaverJob: Job? = null
-    private var bufferPollingJob: Job? = null
 
     private var positionSaverInterval: Long = MIN_POSITION_SAVER_INTERVAL.toLong()
     private var dataSourceJob: Job? = null
@@ -204,6 +202,7 @@ abstract class BasePlayer {
                 playingMuxedVideo = false
                 streamsManager = StreamsManager(episode_)
                 curMediaFlow.update { episode_ }
+                positionFlow.update { episode_.position }
                 playingVideoFlow.update { !isAutoController && (episode_.forceVideo || (episode_.feed?.videoModePolicy != VideoMode.AUDIO_ONLY && appPrefsFlow!!.value.videoPlaybackMode != VideoMode.AUDIO_ONLY.code && episode_.mediaType == MediaType.VIDEO)) }
                 skipSilence = null
                 shouldRepeatFlow.update { false }
@@ -292,7 +291,40 @@ abstract class BasePlayer {
         Logd(TAG) { "resetPosSaverInterval curMediaFlow.value: ${curMediaFlow.value?.title}" }
         curMediaFlow.value?.apply {
             Logd(TAG) { "resetPosSaverInterval speed: $speed duration: ${this.duration} ${(0.02 * this.duration / speed).toInt()}" }
-            positionSaverInterval = (if (appPrefsFlow!!.value.useAdaptiveProgressUpdate) max(MIN_POSITION_SAVER_INTERVAL, (0.02 * this.duration / speed).toInt()) else MIN_POSITION_SAVER_INTERVAL).toLong()
+            positionSaverInterval = max(MIN_POSITION_SAVER_INTERVAL, (0.02 * this.duration / speed).toInt()).toLong()
+        }
+    }
+
+    private var positionSaverJob: Job? = null
+    private var positionObserverJob: Job? = null
+    private var bufferPollingJob: Job? = null
+
+    private suspend fun savePosition() {
+        val item = curMediaFlow.value ?: return
+        val position = getPosition()
+        Logd(TAG) { "positionSaverTick positionSaverInterval: $positionSaverInterval position: $position prev pos: $prevPosition" }
+        if (position != prevPosition) {
+            // skip ending
+            val duration = getDuration()
+            val remainingTime = duration - position
+            val skipEnd = item.feed?.endingSkip ?: 0
+            val skipEndMS = skipEnd * 1000
+            //                  Logd(TAG) { "skipEndingIfNecessary: checking " + remainingTime + " " + skipEndMS + " speed " + currentPlaybackSpeed }
+            if (skipEnd > 0 && skipEndMS < duration && (remainingTime - skipEndMS < 0)) {
+                Logd(TAG) { "positionSaverTick skipEndingIfNecessary: Skipping the remaining $remainingTime $skipEndMS" }
+                Logt(TAG, getAppContext().getString(R.string.pref_feed_skip_ending_toast, skipEnd))
+                autoSkippedFeedMediaId = item.identifyingValue
+                skip()
+            }
+            if (position != Episode.INVALID_TIME && duration != Episode.INVALID_TIME) {
+                //                        Logd(TAG) { "positionSaverTick to position: $position duration: $duration ${item.title}" }
+                withContext(Dispatchers.IO) { upsert(item) { upsertDB(it, position) } }
+            }
+            prevPosition = position
+            samePositionCount = 0
+        } else {
+            samePositionCount++
+            if (samePositionCount > 10) pause(false)
         }
     }
 
@@ -305,35 +337,16 @@ abstract class BasePlayer {
                 getPlayerBuffer()
             }
         }
+        positionObserverJob = appMainScope.launch {
+            while (isActive) {
+                if (isPlaying) positionFlow.value = getPlayerPosition()
+                delay(250.milliseconds)
+            }
+        }
         positionSaverJob = appMainScope.launch {
             while (isActive) {
                 delay(positionSaverInterval.milliseconds)
-                val position = getPosition()
-                Logd(TAG) { "positionSaverTick positionSaverInterval: $positionSaverInterval position: $position prev pos: $prevPosition" }
-                if (position != prevPosition) {
-                    // skip ending
-                    val duration = getDuration()
-                    val remainingTime = duration - position
-                    val item = curMediaFlow.value ?: continue
-                    val skipEnd = item.feed?.endingSkip ?: 0
-                    val skipEndMS = skipEnd * 1000
-                    //                  Logd(TAG) { "skipEndingIfNecessary: checking " + remainingTime + " " + skipEndMS + " speed " + currentPlaybackSpeed }
-                    if (skipEnd > 0 && skipEndMS < duration && (remainingTime - skipEndMS < 0)) {
-                        Logd(TAG) { "positionSaverTick skipEndingIfNecessary: Skipping the remaining $remainingTime $skipEndMS" }
-                        Logt(TAG, getAppContext().getString(R.string.pref_feed_skip_ending_toast, skipEnd))
-                        autoSkippedFeedMediaId = item.identifyingValue
-                        skip()
-                    }
-                    if (position != Episode.INVALID_TIME && duration != Episode.INVALID_TIME) {
-//                        Logd(TAG) { "positionSaverTick to position: $position duration: $duration ${item.title}" }
-                        withContext(Dispatchers.IO) { upsert(item) { upsertDB(it, position) } }
-                    }
-                    prevPosition = position
-                    samePositionCount = 0
-                } else {
-                    samePositionCount++
-                    if (samePositionCount > 10) pause(false)
-                }
+                savePosition()
             }
         }
         Logd(TAG) { "Started PositionSaver with interval: $positionSaverInterval" }
@@ -344,6 +357,9 @@ abstract class BasePlayer {
         Logd(TAG) { "canelling PositionSaver" }
         bufferPollingJob?.cancel()
         bufferPollingJob = null
+        positionObserverJob?.cancel()
+        positionObserverJob = null
+//        appMainScope.launch { savePosition() }
         positionSaverJob?.cancel()
         positionSaverJob = null
     }
@@ -505,10 +521,12 @@ abstract class BasePlayer {
         when {
             isPlaying || isPaused || isPrepared -> {
                 Logd(TAG) { "seekTo t: $t statusFlow: $status" }
+                positionFlow.update { t_ }
                 castPlayer?.seekTo(t.toLong())
                 curMediaFlow.value?.let { m-> appIOScope.launch { upsert(m) { it.position = t } } }
             }
             isInitialized -> {
+                positionFlow.update { t_ }
                 curMediaFlow.value?.let { m-> appIOScope.launch { upsert(m) { it.position = t } } }
                 isStartWhenPrepared = false
                 prepareInitialized()
@@ -752,7 +770,6 @@ abstract class BasePlayer {
                 }
                 if (appPrefsFlow!!.value.removeFromQueueMarkPlayed) removeFromAllQueues(listOf(item), exceptActQueue = actQueueFlow.value.keepInQueueAfterPlay)
             }
-//            if (widgetId.isNotEmpty()) notifyWidget()
         }
     }
 

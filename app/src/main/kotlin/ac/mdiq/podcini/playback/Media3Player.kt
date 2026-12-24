@@ -410,13 +410,25 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
                                 cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403 -> {
                                     curMediaFlow.value?.let { streamsManager.clearSpecs() }
                                     Logt(TAG, context.getString(R.string.access_denied))
-//                                    Logt(TAG, "onPlayerError Access denied somehow. Retrying... ")
+                                    Logd(TAG) {
+                                        val uri = cause.dataSpec.uri
+                                        val nowSec = System.currentTimeMillis() / 1000
+                                        val expire = uri.getQueryParameter("expire")?.toLongOrNull()
+                                        val client = curClient
+                                        val at = attribsFor(client, cause.dataSpec.uri)
+                                        buildString {
+                                            appendLine("403 ${cause.responseMessage} host=${uri.host}")
+                                            appendLine("itag=${uri.getQueryParameter("itag")} c=${uri.getQueryParameter("c")} cver=${uri.getQueryParameter("cver")}")
+                                            appendLine("expireIn=${expire?.minus(nowSec)}s ip=${uri.getQueryParameter("ip")} sparams=${uri.getQueryParameter("sparams")}")
+                                            appendLine("potLen=${uri.getQueryParameter("pot")?.length} n=${uri.getQueryParameter("n")?.take(6)}… sigPresent=${uri.getQueryParameter("sig") != null}")
+                                            appendLine("dataSpec.pos=${cause.dataSpec.position} len=${cause.dataSpec.length} reqHeaders=${cause.dataSpec.httpRequestHeaders}")
+                                            appendLine("attribsUA=${at.useragent}")
+                                            appendLine("respHeaders=${cause.headerFields}")
+                                            appendLine("respBody=${cause.responseBody.decodeToString().take(300)}")
+                                        }
+                                    }
                                     Logd(TAG) { "onPlayerError Access denied (403) headers=${cause.headerFields} url: ${cause.dataSpec.uri}" }
-//                                    handleTerminalError("Access denied (403). Check your subscription.")
                                     forcePlaybackReset = true
-//                                    CoroutineScope(Dispatchers.Main).launch {
-//                                        delay(1.seconds)
-//                                    }
                                 }
                                 else -> {
                                     Loge(TAG, "onPlayerError other error code: ${error.errorCode} cause: ${cause?.localizedMessage} ${cause?.message}")
@@ -990,17 +1002,22 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
             val manager = GlanceAppWidgetManager(getAppContext())
             val glanceId = manager.getGlanceIds(PodciniWidget::class.java).find { it.toString() == widgetId }
             glanceId?.let { id ->
-                val episodes = actQueueFlow.value.episodesSorted.take(40).map { it.toWidget() }
-                Logd(TAG) { "notifyWidget: episodes: ${episodes.size} actQueue: ${actQueueFlow.value.name}" }
-                val json = Json.encodeToString(episodes)
-                updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
-                    prefs.toMutablePreferences().apply {
-                        this[stringPreferencesKey("episodes")] = json
-                        this[intPreferencesKey("queue_size")] = episodes.size
-                        this[stringPreferencesKey("update_type")] = "update"
+                suspend fun notify() {
+                    val episodes = actQueueFlow.value.episodesSorted.take(40).map { it.toWidget() }
+                    Logd(TAG) { "notifyWidget: episodes: ${episodes.size} actQueue: ${actQueueFlow.value.name}" }
+                    val json = Json.encodeToString(episodes)
+                    updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
+                        prefs.toMutablePreferences().apply {
+                            this[stringPreferencesKey("episodes")] = json
+                            this[intPreferencesKey("queue_size")] = episodes.size
+                            this[stringPreferencesKey("update_type")] = "update"
+                        }
                     }
+                    PodciniWidget().update(context, id)
                 }
-                PodciniWidget().update(context, id)
+                notify()
+                delay(5.seconds)
+                notify()
             }
         }
     }

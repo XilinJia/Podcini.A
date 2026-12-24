@@ -73,16 +73,6 @@ class EpisodeInfoActivity : ComponentActivity() {
         )
     }
 
-//    private fun notifyWidget() {
-//        lifecycleScope.launch {
-//            val gidString = intent.getStringExtra("WidgetGlanceId") ?: return@launch
-//            val manager = GlanceAppWidgetManager(this@EpisodeInfoActivity)
-//            val glanceId = manager.getGlanceIds(PodciniWidget::class.java).find { it.toString() == gidString } ?: return@launch
-//            updateAppWidgetState(this@EpisodeInfoActivity, glanceId) { prefs -> prefs[IS_LOADING_KEY] = false }
-//            PodciniWidget().update(this@EpisodeInfoActivity, glanceId)
-//        }
-//    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Logd(TAG) { "onNewIntent" }

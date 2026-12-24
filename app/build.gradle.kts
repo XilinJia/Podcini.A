@@ -31,8 +31,8 @@ configure<ApplicationExtension> {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 177
-        versionName = "12.29.2"
+        versionCode = 178
+        versionName = "12.29.3"
 
         ndkVersion = "30.0.16248370"
 
@@ -250,7 +250,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect:${project.property("kotlin_version")}")
-    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.8.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.9.1")
     implementation("org.jetbrains.kotlinx:atomicfu:0.33.0")
     implementation("org.jetbrains.kotlinx:kotlinx-io-core:0.9.3")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
@@ -261,10 +261,10 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-ktor3:3.7.0")
 
-    implementation("io.ktor:ktor-http:3.6.2")
-    implementation("io.ktor:ktor-client-core:3.6.2")
-    implementation("io.ktor:ktor-client-okhttp:3.6.2")
-    implementation("io.ktor:ktor-utils:3.6.2")
+    implementation("io.ktor:ktor-http:3.6.3")
+    implementation("io.ktor:ktor-client-core:3.6.3")
+    implementation("io.ktor:ktor-client-okhttp:3.6.3")
+    implementation("io.ktor:ktor-utils:3.6.3")
 
     implementation("com.fleeksoft.ksoup:ksoup:0.2.6")
     implementation("com.fleeksoft.ksoup:ksoup-network:0.2.6")
@@ -274,7 +274,7 @@ dependencies {
     implementation("io.github.pdvrieze.xmlutil:core-android:1.0.2.1")
 
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
-    implementation("com.squareup.okio:okio:3.18.2")
+    implementation("com.squareup.okio:okio:3.19.0")
 
     implementation("net.dankito.readability4j:readability4j:1.0.8")
 

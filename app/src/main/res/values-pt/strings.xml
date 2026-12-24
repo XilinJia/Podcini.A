@@ -349,7 +349,7 @@
     <string name="pref_stream_over_download_sum">Mostrar botão de emissão em vez do botão para descarregar</string>
     <string name="pref_low_quality_on_mobile_title">Preferir baixa qualidade para dispositivos móveis</string>
     <string name="pref_low_quality_on_mobile_sum">Na rede limitada, apenas mídia de baixa qualidade (se disponível) está buscado</string>
-    <string name="pref_use_adaptive_progress_title">Atualizar progresso adaptadamente</string>
+
     <string name="pref_use_adaptive_progress_sum">Atualize o progresso em um intervalo adaptável definido como maior de 5 segundos ou 2 por cento da duração de mídia. Isto economiza energia. Caso contrário, será atualizado a cada 5 segundos.</string>
     <string name="pref_metered_network_title">Configurações de rede limitada</string>
     <string name="pref_mobileUpdate_sum">Selecione o que pode ser permitido através de dados móveis</string>

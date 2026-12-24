@@ -347,7 +347,7 @@
     <string name="pref_stream_over_download_sum">Εμφάνιση κουμπιού ροής αντί του κουμπιού λήψης στις λίστες</string>
     <string name="pref_low_quality_on_mobile_title">Προτίμηση χαμηλής ποιότητας στο κινητό</string>
     <string name="pref_low_quality_on_mobile_sum">Σε δίκτυο μετρητών, λαμβάνονται μόνο μέσα χαμηλής ποιότητας (αν υπάρχουν)</string>
-    <string name="pref_use_adaptive_progress_title">Ενημέρωση προόδου προσαρμοστικά</string>
+
     <string name="pref_use_adaptive_progress_sum">Ενημερώστε την πρόοδο σε ένα προσαρμοστικό χρονικό διάστημα που έχει οριστεί ως η υψηλότερη των 5 δευτερολέπτων ή 2 τοις εκατό της διάρκειας πολυμέσων. Αυτό εξοικονομεί ενέργεια. Διαφορετικά ενημερώνεται κάθε 5 δευτερόλεπτα.</string>
     <string name="pref_metered_network_title">Ρυθμίσεις μετρήσιμου δικτύου</string>
     <string name="pref_mobileUpdate_sum">Επιλέξτε τι πρέπει να επιτρέπεται μέσω της σύνδεσης δεδομένων κινητής τηλεφωνίας</string>

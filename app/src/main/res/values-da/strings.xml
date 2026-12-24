@@ -346,7 +346,7 @@
     <string name="pref_stream_over_download_sum">Vis stream-knap i stedet for overfør-knap i lister</string>
     <string name="pref_low_quality_on_mobile_title">Foretrækker lav kvalitet på mobil</string>
     <string name="pref_low_quality_on_mobile_sum">På det målte netværk hentes kun medier af lav kvalitet (hvis de er tilgængelige)</string>
-    <string name="pref_use_adaptive_progress_title">Opdatering fremskridt adaptivt</string>
+
     <string name="pref_use_adaptive_progress_sum">Opdater fremskridt i et adaptivt interval, der er indstillet som den højere på 5 sekunder eller 2 procent af mediets varighed. Det sparer lidt energi. Ellers opdateres det hvert 5. sekund.</string>
     <string name="pref_metered_network_title">Indstillinger for netværk</string>
     <string name="pref_mobileUpdate_sum">Vælg hvad der skal være tilladt via mobil dataforbindelse</string>
