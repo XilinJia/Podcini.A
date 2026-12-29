@@ -1,3 +1,9 @@
+# 12.29.4
+
+* improved media control buttons in notification panel, lock screen, and Android Auto
+* likely fixed unlisted episodes not deleted when doing feed full update
+* fixed some deprecations
+
 # 12.29.3
 
 * when playing next media, update widget in 5 seconds again with queue change

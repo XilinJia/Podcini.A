@@ -121,6 +121,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
@@ -139,7 +140,7 @@ class StatisticsVM: ViewModel() {
     internal var statisticsState by mutableIntStateOf(0)
     internal val selectedTabIndex = mutableIntStateOf(0)
 
-    var date by mutableStateOf(Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date)
+    var date by mutableStateOf(Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date)
 
     var statsOfDay by mutableStateOf(StatisticsResult())
     var statsResult by mutableStateOf(StatisticsResult())
@@ -169,14 +170,14 @@ class StatisticsVM: ViewModel() {
 
     fun loadDailyStats() {
         Logd(TAG) { "loadDailyStats" }
-        statsOfDay = resultFrom(date.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds(), date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds())
+        statsOfDay = resultFrom(date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds(), date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds())
     }
 
     internal suspend fun loadStatistics() {
         fun numOfDays(): Int {
             val fromMillis = if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate
             val toMillis = if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()
-            val timeZone = TimeZone.currentSystemDefault()
+            val timeZone = TimeZoneContext.System.currentTimeZone()
             val dateFrom = Instant.fromEpochMilliseconds(fromMillis).toLocalDateTime(timeZone).date
             val dateTo = Instant.fromEpochMilliseconds(toMillis).toLocalDateTime(timeZone).date
             return dateFrom.daysUntil(dateTo) + 1
@@ -192,7 +193,7 @@ class StatisticsVM: ViewModel() {
                 chartData = LineChartData(chartValues)
                 numDays = numOfDays()
                 periodText = run {
-                    val tz = TimeZone.currentSystemDefault()
+                    val tz = TimeZoneContext.System.currentTimeZone()
                     val fromMillis = if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate
                     val toMillis = if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()
                     val dateFrom = Instant.fromEpochMilliseconds(fromMillis).toLocalDateTime(tz).date
@@ -376,7 +377,7 @@ fun StatisticsScreen() {
                     vm.loadDailyStats()
                 }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.weight(0.2f))
-                val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
+                val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
                 TextButton(onClick = {
                     facetsMode = QuickAccess.Custom
                     facetsCustomTag = dateText
@@ -385,20 +386,20 @@ fun StatisticsScreen() {
                 }) { Text(dateText, style = MaterialTheme.typography.headlineSmall) }
                 Spacer(Modifier.weight(0.2f))
                 IconButton(onClick = {
-                    if (vm.date < Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) {
+                    if (vm.date < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
                         vm.date = vm.date.plus(1, DateTimeUnit.DAY)
                         vm.loadDailyStats()
                     } }) {
-                    val plusText = remember(vm.date) { if (vm.date >= Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) "" else "+" }
+                    val plusText = remember(vm.date) { if (vm.date >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+" }
                     Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.weight(0.2f))
                 IconButton(onClick = {
-                    if (vm.date.plus(6, DateTimeUnit.DAY) < Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) {
+                    if (vm.date.plus(6, DateTimeUnit.DAY) < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
                         vm.date = vm.date.plus(7, DateTimeUnit.DAY)
                         vm.loadDailyStats()
                     } }) {
-                    val plusText = remember(vm.date) { if (vm.date.plus(6, DateTimeUnit.DAY) >= Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date) "" else "+7" }
+                    val plusText = remember(vm.date) { if (vm.date.plus(6, DateTimeUnit.DAY) >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+7" }
                     Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.weight(1f))
@@ -431,7 +432,7 @@ fun StatisticsScreen() {
             val medias = realm.query(Episode::class).query(getStatsQueryText(vm.timeFilterFrom, vm.timeFilterTo)).find()
             val groupdMedias = medias.groupBy {
                 val millis = if (it.lastPlayedTime > 0L) it.lastPlayedTime else it.playStateSetTime
-                val dateTime = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault())
+                val dateTime = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
                 "${dateTime.year}-${dateTime.month.number}"
             }
             val orderedGroupedItems = groupdMedias.toList().sortedBy {

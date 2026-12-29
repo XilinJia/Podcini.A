@@ -676,8 +676,6 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
 //                val mediaSourceFactory = DefaultMediaSourceFactory(context).setDataSourceFactory(upstreamFactory)
 
         val extractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true).apply {
-//            setMp4ExtractorFlags(Mp4Extractor.FLAG_READ_SEF_DATA)
-//            setFragmentedMp4ExtractorFlags(FragmentedMp4Extractor.FLAG_ENABLE_EMSG_TRACK)
             setMatroskaExtractorFlags(MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES)
         }
         val httpDataSourceFactory =
@@ -1103,7 +1101,7 @@ class Media3Player(playerId: Int, val lr: Int) : BasePlayer() {
         }
     }
 
-    fun isRangeCached(cache:  SimpleCache, key: String, startByte: Long, endByte: Long): Boolean {
+    private fun isRangeCached(cache:  SimpleCache, key: String, startByte: Long, endByte: Long): Boolean {
         var coveredUntil = startByte
         //        Logd(TAG) { "isRangeCached cache keys=${cache.keys}" }
         val spans = cache.getCachedSpans(key).sortedBy { it.position }

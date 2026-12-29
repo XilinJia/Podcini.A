@@ -1,0 +1,3 @@
+* improved media control buttons in notification panel, lock screen, and Android Auto
+* likely fixed unlisted episodes not deleted when doing feed full update
+* fixed some deprecations

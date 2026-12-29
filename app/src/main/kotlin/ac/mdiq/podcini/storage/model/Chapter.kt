@@ -1,7 +1,6 @@
 package ac.mdiq.podcini.storage.model
 
 import ac.mdiq.podcini.shared.ChapterIPC
-import android.os.Parcelable
 import io.github.xilinjia.krdb.types.EmbeddedRealmObject
 import kotlinx.serialization.Serializable
 

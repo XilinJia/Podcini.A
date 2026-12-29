@@ -2,7 +2,7 @@ package ac.mdiq.podcini.utils
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.Padding
 import kotlinx.datetime.format.char
@@ -24,7 +24,7 @@ private val FULL_DATETIME_FORMAT = LocalDateTime.Format {
 }
 
 fun fullDateTimeString(time: Long? = null): String {
-    return (if (time == null) Clock.System.now() else Instant.fromEpochMilliseconds(time)).toLocalDateTime(TimeZone.currentSystemDefault()).format(FULL_DATETIME_FORMAT)
+    return (if (time == null) Clock.System.now() else Instant.fromEpochMilliseconds(time)).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).format(FULL_DATETIME_FORMAT)
 }
 
 fun stripDateTimeLines(input: String): String {
@@ -34,7 +34,7 @@ fun stripDateTimeLines(input: String): String {
 
 fun formatAbbrev(epochMillis: Long): String {
     val instant = Instant.fromEpochMilliseconds(epochMillis)
-    val tz = TimeZone.currentSystemDefault()
+    val tz = TimeZoneContext.System.currentTimeZone()
     val dateTime = instant.toLocalDateTime(tz)
     val now = Clock.System.now().toLocalDateTime(tz)
 
@@ -55,7 +55,7 @@ fun formatAbbrev(epochMillis: Long): String {
 }
 
 fun formatDateTimeFlex(epochMillis: Long): String {
-    val tz = TimeZone.currentSystemDefault()
+    val tz = TimeZoneContext.System.currentTimeZone()
     val date = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(tz)
     val now = Clock.System.now().toLocalDateTime(tz)
     return when (date.year) {
@@ -96,7 +96,7 @@ fun Double.toTwoDecimalString(): String {
 
 fun dateStampFilename(template: String): String {
     val FileDateFormat = LocalDate.Format { year(); char('-'); monthNumber(); char('-'); day() }
-    return template.replace("%s", Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.format(FileDateFormat))
+    return template.replace("%s", Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date.format(FileDateFormat))
 }
 
 fun formatWithGrouping(value: Long, separator: Char = ','): String {
@@ -106,7 +106,6 @@ fun formatWithGrouping(value: Long, separator: Char = ','): String {
     if (negative) v = -v
     val sb = StringBuilder()
     var count = 0
-    if (v == 0L) sb.append('0')
     while (v > 0) {
         if (count == 3) {
             sb.append(separator)

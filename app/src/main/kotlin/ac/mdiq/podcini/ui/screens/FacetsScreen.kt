@@ -135,7 +135,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -220,11 +220,11 @@ class FacetsVM(modeName_: String): ViewModel() {
         val realmFlow = when (facetsMode) {
             QuickAccess.New -> {
                 listIdentity += ".${sortOrder.name}"
-                val f = EpisodeFilter(EpisodeFilter.PlayStatus.NEW.name).add(filter)
+                val f = EpisodeFilter(PlayStatus.NEW.name).add(filter)
                 date?.let {
                     val f1 = EpisodeFilter(States.between.name)
-                    f1.pubDateFloor = it.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    f1.pubDateCeiling = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                    f1.pubDateFloor = it.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds()
+                    f1.pubDateCeiling = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds()
                     Logd(TAG) { "buildFlow New pubDateFloor: ${f1.pubDateFloor} pubDateCeiling: ${f1.pubDateCeiling}"}
                     f.add(f1)
                 }
@@ -315,8 +315,8 @@ class FacetsVM(modeName_: String): ViewModel() {
             }
             QuickAccess.History -> {
                 date?.let {
-                    historyStartDate = it.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
-                    historyEndDate = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                    historyStartDate = it.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds()
+                    historyEndDate = it.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds()
                 }
                 Logd(TAG) { "buildFlow New historyStartDate: $historyStartDate historyEndDate: $historyEndDate"}
                 listIdentity += ".${historyStartDate}-${historyEndDate}"
@@ -649,7 +649,7 @@ fun FacetsScreen(modeName: String = "") {
                     }
                 }
                 val info = remember(vm.infoBarText, vm.progressing, facetsMode) { (if (facetsMode == QuickAccess.Custom) "$facetsCustomTag | " else "") + vm.infoBarText + (if (vm.progressing) " - ${context.getString(R.string.progressing_label)}" else "") }
-                val curDate = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+                val curDate = remember { Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date }
                 InforBar(swipeActions) {
                     if (facetsMode in listOf(QuickAccess.New, QuickAccess.History)) {
                         Icon(imageVector = Icons.Filled.DateRange, tint = buttonColor, contentDescription = "random", modifier = Modifier.clickable {

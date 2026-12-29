@@ -27,7 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.sqrt
 import kotlin.time.Clock
@@ -205,7 +205,7 @@ class SleepManager {
             var autoEnableByTime = true
             val fromSetting = autoEnableFrom
             val toSetting = autoEnableTo
-            if (fromSetting != toSetting) autoEnableByTime = isInTimeRange(fromSetting, toSetting, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).hour)
+            if (fromSetting != toSetting) autoEnableByTime = isInTimeRange(fromSetting, toSetting, Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).hour)
             if (sleepPrefs.AutoEnable && autoEnableByTime && sleepManager?.isActive != true) {
                 val context = getAppContext()
                 sleepManager?.setTimer(lastTimerValue.minutes.inWholeMilliseconds)

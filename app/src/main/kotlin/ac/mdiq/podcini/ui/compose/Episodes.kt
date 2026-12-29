@@ -59,7 +59,6 @@ import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationStringAdapt
 import ac.mdiq.podcini.storage.utils.durationStringFull
-import ac.mdiq.podcini.storage.utils.durationStringShort
 import ac.mdiq.podcini.sourcing.loadChapters
 import ac.mdiq.podcini.storage.utils.toAndroidUri
 import ac.mdiq.podcini.sync.SynchronizationSettings.isSyncProviderConnected
@@ -203,7 +202,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format
 import kotlinx.datetime.format.Padding
@@ -1113,7 +1113,7 @@ fun TodoDialog(episode: Episode, todo: Todo? = null, onDismiss: () -> Unit) {
                     else -> sysTime
                 }
             } else sysTime
-            val zdt = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault())
+            val zdt = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             val ymdhm = rememberTextFieldState(initialText = "${zdt.year}.${zdt.month.number}.${zdt.day}.${zdt.hour}.${zdt.minute}")
             var setDueTime by remember { mutableStateOf(editDueTime) }
             Row {
@@ -1152,7 +1152,7 @@ fun TodoDialog(episode: Episode, todo: Todo? = null, onDismiss: () -> Unit) {
                                 char('.')
                                 minute(padding = Padding.NONE)
                             }
-                            dueTime = format.parse(ymdhm.text).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                            dueTime = format.parse(ymdhm.text).toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
                         }
                         if (todo == null) {
                             val todo_ = todo ?: Todo()
@@ -1207,7 +1207,7 @@ fun EpisodeTimersDialog(episode: Episode, onDismiss: () -> Unit, cb: (Timer)->Un
 fun EditTimerDialog(timer: Timer? = null, episode: Episode? = null, cb: (Timer)->Unit = {}, onDismiss: () -> Unit) {
     val context = LocalContext.current
     CommonPopupCard(onDismiss = onDismiss) {
-        val zdt = remember(timer?.triggerTime) { Instant.fromEpochMilliseconds(timer?.triggerTime ?: nowInMillis()).toLocalDateTime(TimeZone.currentSystemDefault()) }
+        val zdt = remember(timer?.triggerTime) { Instant.fromEpochMilliseconds(timer?.triggerTime ?: nowInMillis()).toLocalDateTime(TimeZoneContext.System.currentTimeZone()) }
         val ymdhm = rememberTextFieldState(initialText = "${zdt.year}.${zdt.month.number}.${zdt.day}.${zdt.hour}.${zdt.minute}")
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             TextField(state = ymdhm, lineLimits = TextFieldLineLimits.SingleLine, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth().trackAsTextField(), label = { Text("${stringResource(R.string.year)}.${stringResource(R.string.month)}.${stringResource(R.string.date)}.${stringResource(R.string.hour)}.${stringResource(R.string.minute)}") } )
@@ -1231,7 +1231,7 @@ fun EditTimerDialog(timer: Timer? = null, episode: Episode? = null, cb: (Timer)-
                         char('.')
                         minute(padding = Padding.NONE)
                     }
-                    val triggerTime = format.parse(ymdhm.text.toString()).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                    val triggerTime = format.parse(ymdhm.text.toString()).toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
                     Logd(TAG) { "triggerTime: $triggerTime" }
                     if (triggerTime < nowInMillis()) wantText = context.getString(R.string.warn_time_past)
                     else {
@@ -1680,12 +1680,12 @@ private fun convertMonthYearToUnixTime(monthYear: String, start: Boolean = true)
     if (!regex.matches(monthYear)) return null
     val [month, year] = monthYear.split("/").map { it.toInt() }
     val localDate = if (start) LocalDate(year, month, 1) else LocalDate(year, month, 1).plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1))
-    return localDate.atTime(0, 0).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+    return localDate.atTime(0, 0).toInstant(TimeZoneContext.System.currentTimeZone(), TransitionHandler.USE_OFFSET_BEFORE).toEpochMilliseconds()
 }
 
 private fun convertUnixTimeToMonthYear(unixTime: Long): String {
     val instant = Instant.fromEpochMilliseconds(unixTime)
-    val localDate = instant.toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val localDate = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
     val monthYearFormat = LocalDate.Format {
         monthNumber()
         char('/')

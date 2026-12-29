@@ -20,7 +20,7 @@ import androidx.core.app.ActivityCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.format
 import kotlinx.datetime.offsetIn
@@ -108,7 +108,7 @@ class OpmlTransporter {
                 }
                 .toList()
             val now = Clock.System.now()
-            val offset = now.offsetIn(TimeZone.currentSystemDefault())
+            val offset = now.offsetIn(TimeZoneContext.System.currentTimeZone())
             val timestamp = DateTimeComponents.Formats.RFC_1123.format { setDateTimeOffset(now, offset) }
             val opml = Opml(
                 version = OPML_VERSION,

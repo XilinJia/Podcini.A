@@ -5,7 +5,7 @@ import ac.mdiq.podcini.storage.utils.UnifiedFile
 import ac.mdiq.podcini.storage.utils.div
 import ac.mdiq.podcini.storage.utils.internalDir
 import android.util.Log
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import okio.buffer
@@ -18,7 +18,7 @@ class CrashReportWriter : Thread.UncaughtExceptionHandler {
         try {
             Log.d(TAG, "writeCrashToFile ${ex.message}")
             fun Int.pad() = this.toString().padStart(2, '0')
-            val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+            val now = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone())
             crashLogFile.sink().buffer().use { sink ->
                 sink.writeUtf8("## Crash info\n")
                 sink.writeUtf8("Time: ${now.day.pad()}-${now.month.number.pad()}-${now.year} " + "${now.hour.pad()}:${now.minute.pad()}:${now.second.pad()}\n")

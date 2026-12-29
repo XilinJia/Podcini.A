@@ -212,7 +212,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
@@ -742,7 +742,7 @@ fun LibraryScreen() {
             exitSelectMode()
             val exportType = ExportTypes.OPML_SELECTED
             fun getExportFileName(outputNameTemplate: String): String {
-                val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+                val today = Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
                 val dateString = today.format(LocalDate.Format { year(); char('-'); monthNumber(); char('-'); day() })
                 return outputNameTemplate.replace("%s", dateString)
             }

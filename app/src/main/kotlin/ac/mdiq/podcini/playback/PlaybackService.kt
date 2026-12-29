@@ -45,7 +45,6 @@ import android.view.ViewConfiguration
 import androidx.annotation.RequiresPermission
 import androidx.car.app.connection.CarConnection
 import androidx.concurrent.futures.CallbackToFutureAdapter
-import androidx.core.app.NotificationCompat
 import androidx.lifecycle.Observer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -55,7 +54,6 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaLibraryService
-import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -68,7 +66,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -202,23 +205,40 @@ class PlaybackService : MediaLibraryService() {
             when {
                 session.isMediaNotificationController(controller) -> {
                     Logd(TAG) { "MyMediaSessionCallback onConnect isMediaNotificationController" }
-                    val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                    val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().apply {
+                        NotificationCustomButton.entries.forEach { it.commandButton.sessionCommand?.let(::add) }
+                    }.build()
                     val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                    notificationCustomButtons.forEach { commandButton ->
-                        Logd(TAG) { "MyMediaSessionCallback onConnect commandButton ${commandButton.displayName}" }
-                        commandButton.sessionCommand?.let(sessionCommands::add)
-                    }
-                    return MediaSession.ConnectionResult.accept(sessionCommands.build(), playerCommands.build())
+                        .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
+                        .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                        .remove(Player.COMMAND_SEEK_TO_NEXT)
+                        .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                        .build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                        .setAvailableSessionCommands(sessionCommands)
+                        .setAvailablePlayerCommands(playerCommands)
+                        .setMediaButtonPreferences(buildMediaButtonPreferences(appPrefsFlow!!.value.showSkip))
+                        .build()
                 }
                 session.isAutoCompanionController(controller) -> {
                     Logd(TAG) { "MyMediaSessionCallback onConnect isAutoCompanionController" }
-                    val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+                    val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().apply {
+                        notificationCustomButtons.forEach { commandButton ->
+                            Logd(TAG) { "MyMediaSessionCallback onConnect commandButton ${commandButton.displayName}" }
+                            commandButton.sessionCommand?.let(::add)
+                        }
+                    }.build()
                     val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                    notificationCustomButtons.forEach { commandButton ->
-                        Logd(TAG) { "MyMediaSessionCallback onConnect commandButton ${commandButton.displayName}" }
-                        commandButton.sessionCommand?.let(sessionCommands::add)
-                    }
-                    return MediaSession.ConnectionResult.accept(sessionCommands.build(), playerCommands.build())
+                        .remove(Player.COMMAND_SEEK_TO_PREVIOUS)
+                        .remove(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                        .remove(Player.COMMAND_SEEK_TO_NEXT)
+                        .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                        .build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                        .setAvailableSessionCommands(sessionCommands)
+                        .setAvailablePlayerCommands(playerCommands)
+                        .setMediaButtonPreferences(buildMediaButtonPreferences(appPrefsFlow!!.value.showSkip))
+                        .build()
                 }
                 else -> {
                     Logd(TAG) { "MyMediaSessionCallback onConnect other controller: $controller" }
@@ -229,15 +249,13 @@ class PlaybackService : MediaLibraryService() {
         override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
             super.onPostConnect(session, controller)
             Logd(TAG) { "MyMediaSessionCallback onPostConnect" }
-            if (notificationCustomButtons.isNotEmpty()) {
-                mediaLibrarySession?.setCustomLayout(notificationCustomButtons)
-//                mediaSession?.setCustomLayout(customMediaNotificationProvider.notificationMediaButtons)
-            }
+            if (notificationCustomButtons.isNotEmpty()) mediaLibrarySession?.setCustomLayout(notificationCustomButtons)
         }
         override fun onCustomCommand(session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle): ListenableFuture<SessionResult> {
             val player = theatres[0].mPlayerFlow.value
             Logd(TAG) { "MyMediaSessionCallback onCustomCommand ${customCommand.customAction}" }
             when (customCommand.customAction) {
+                NotificationCustomButton.RESTART.customAction -> player?.seekTo(0)
                 NotificationCustomButton.REWIND.customAction -> player?.seekDelta(-rewindSecs * 1000)
                 NotificationCustomButton.FORWARD.customAction -> player?.seekDelta(fastForwardSecs * 1000)
                 NotificationCustomButton.SKIP.customAction -> if (appPrefsFlow!!.value.showSkip) player?.skip()
@@ -387,6 +405,7 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(pendingIntent)
             .setCustomLayout(notificationCustomButtons)
             .build()
+        appPrefsFlow?.map { it.showSkip }?.distinctUntilChanged()?.onEach { showSkip -> mediaLibrarySession?.setMediaButtonPreferences(buildMediaButtonPreferences(showSkip)) }?.launchIn(serviceScope)
     }
 
     fun shutdownPlayer(id: Int) {
@@ -457,6 +476,9 @@ class PlaybackService : MediaLibraryService() {
         isRunning = false
 
         if (::carConnection.isInitialized) carConnection.type.removeObserver(carConnectionObserver)
+        serviceScope.cancel()
+        serviceIOScope.cancel()
+        serviceMainScope.cancel()
         super.onDestroy()
     }
 
@@ -629,56 +651,61 @@ class PlaybackService : MediaLibraryService() {
     }
 
     enum class NotificationCustomButton(val customAction: String, val commandButton: CommandButton) {
-        SKIP(customAction = CUSTOM_COMMAND_SKIP_ACTION_ID,
-            commandButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
-                .setDisplayName("Skip")
-                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_SKIP_ACTION_ID, Bundle()))
-                .setCustomIconResId(R.drawable.ic_notification_skip)
-                .build(),
-        ),
         REWIND(customAction = CUSTOM_COMMAND_REWIND_ACTION_ID,
-            commandButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            commandButton = CommandButton.Builder(CommandButton.ICON_SKIP_BACK)
                 .setDisplayName("Rewind")
-                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_REWIND_ACTION_ID, Bundle()))
+                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_REWIND_ACTION_ID, Bundle.EMPTY))
                 .setCustomIconResId(R.drawable.ic_notification_fast_rewind)
+                .setSlots(CommandButton.SLOT_BACK)
                 .build(),
         ),
         FORWARD(customAction = CUSTOM_COMMAND_FORWARD_ACTION_ID,
-            commandButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            commandButton = CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD)
                 .setDisplayName("Forward")
-                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_FORWARD_ACTION_ID, Bundle()))
+                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_FORWARD_ACTION_ID, Bundle.EMPTY))
                 .setCustomIconResId(R.drawable.ic_notification_fast_forward)
+                .setSlots(CommandButton.SLOT_FORWARD)
                 .build(),
         ),
         RESTART(customAction = CUSTOM_COMMAND_RESTART_ACTION_ID,
-            commandButton = CommandButton.Builder(CommandButton.ICON_UNDEFINED)
+            commandButton = CommandButton.Builder(CommandButton.ICON_PREVIOUS)
                 .setDisplayName("Restart")
-                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_RESTART_ACTION_ID, Bundle()))
+                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_RESTART_ACTION_ID, Bundle.EMPTY))
                 .setCustomIconResId(R.drawable.baseline_skip_previous_24)
+                .setSlots(CommandButton.SLOT_OVERFLOW)
+                .build(),
+        ),
+        SKIP(customAction = CUSTOM_COMMAND_SKIP_ACTION_ID,
+            commandButton = CommandButton.Builder(CommandButton.ICON_NEXT)
+                .setDisplayName("Skip")
+                .setSessionCommand(SessionCommand(CUSTOM_COMMAND_SKIP_ACTION_ID, Bundle.EMPTY))
+                .setCustomIconResId(R.drawable.ic_notification_skip)
+                .setSlots(CommandButton.SLOT_OVERFLOW)
                 .build(),
         ),
     }
 
+    private fun buildMediaButtonPreferences(showSkip: Boolean): ImmutableList<CommandButton> =
+        ImmutableList.builder<CommandButton>().apply {
+            add(NotificationCustomButton.REWIND.commandButton)
+            add(NotificationCustomButton.FORWARD.commandButton)
+            add(NotificationCustomButton.RESTART.commandButton)
+            if (showSkip) add(NotificationCustomButton.SKIP.commandButton)
+        }.build()
+
     class CustomMediaNotificationProvider : DefaultMediaNotificationProvider(PodciniApp.getAppContext()) {
-        override fun addNotificationActions(mediaSession: MediaSession, mediaButtons: ImmutableList<CommandButton>, builder: NotificationCompat.Builder, actionFactory: MediaNotification.ActionFactory): IntArray {
-            val defaultPlayPauseButton = mediaButtons.getOrNull(1)
-            val notificationMediaButtons = ImmutableList.builder<CommandButton>().apply {
-                add(NotificationCustomButton.RESTART.commandButton)
-                add(NotificationCustomButton.REWIND.commandButton)
-                defaultPlayPauseButton?.let { add(it) }
-                add(NotificationCustomButton.FORWARD.commandButton)
-                if (appPrefsFlow!!.value.showSkip) add(NotificationCustomButton.SKIP.commandButton)
-            }.build()
-            return super.addNotificationActions(mediaSession, notificationMediaButtons, builder, actionFactory)
-        }
-        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence = metadata.title ?: "No title"
-        override fun getNotificationContentText(metadata: MediaMetadata): CharSequence = metadata.subtitle ?: "No text"
+        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence =
+            metadata.title ?: "No title"
+
+        override fun getNotificationContentText(metadata: MediaMetadata): CharSequence =
+            metadata.subtitle ?: "No text"
     }
 
     companion object {
         private const val TAG = "PlaybackService"
 
-        val serviceMainScope = CoroutineScope(Dispatchers.Main)
+        private val serviceMainScope = CoroutineScope(Dispatchers.Main)
+        private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val serviceIOScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         var isAutoController: Boolean = false

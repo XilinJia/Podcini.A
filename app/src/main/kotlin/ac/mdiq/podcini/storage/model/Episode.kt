@@ -857,7 +857,7 @@ fun EpisodeDTO.toEpisodePersist(): Episode = Episode().apply {
         if (it.pubDate == 0L) it.pubDate = dto.pubDate
         if (it.images.isEmpty() && !dto.imageUrl.isNullOrBlank()) it.addImage(Image(dto.imageUrl))
 
-        it.captionCues = dto.captionCues.map { it.toCaptionCue() }.toRealmList()
+        it.captionCues = dto.captionCues.map {c-> c.toCaptionCue() }.toRealmList()
         it.chapters = dto.chapters.map {c-> c.toChapter() }.toRealmList()
 
         if (it.duration == 0) it.duration = dto.duration

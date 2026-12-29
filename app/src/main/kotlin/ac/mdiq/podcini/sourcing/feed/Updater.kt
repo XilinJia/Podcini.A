@@ -26,7 +26,6 @@ import ac.mdiq.podcini.storage.database.appPrefsFlow
 import ac.mdiq.podcini.storage.database.canCheckMediaSize
 import ac.mdiq.podcini.storage.database.compileLanguages
 import ac.mdiq.podcini.storage.database.compileTags
-import ac.mdiq.podcini.storage.database.episodesByIdentifyingValue
 import ac.mdiq.podcini.storage.database.eraseEpisodes
 import ac.mdiq.podcini.storage.database.feedByIdentityOrID
 import ac.mdiq.podcini.storage.database.getEpisodes
@@ -399,6 +398,22 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
             Logd(TAG) { "fillExtras chapters: ${episode.chapters.size} accessibility: ${episode.accessibility} episode: ${episode.title}"}
         }
 
+        fun List<Episode>.keys(selector: (Episode) -> String?): Set<String> = mapNotNull { selector(it)?.takeIf(String::isNotEmpty) }.toSet()
+
+        private fun delisted(newList: List<Episode>, existList: List<Episode>): List<Episode> {
+            val ids = newList.keys { it.identifier }
+            val allTitles = newList.keys { it.title }
+            val titlesWithoutId = newList.filter { it.identifier.isNullOrEmpty() }.keys { it.title }
+            val urlSets = listOf(false, true).flatMap { hasId -> listOf(false, true).map { hasTitle ->
+                (hasId to hasTitle) to newList.filter { (!hasId || it.identifier.isNullOrEmpty()) && (!hasTitle || it.title.isNullOrEmpty()) }.keys { it.downloadUrl }
+            } }.toMap()
+            return existList.filterNot { e ->
+                val hasId = !e.identifier.isNullOrEmpty()
+                val hasTitle = !e.title.isNullOrEmpty()
+                e.isWorthy || (hasId && e.identifier in ids) || (hasTitle && e.title in if (hasId) titlesWithoutId else allTitles) || e.downloadUrl in urlSets.getValue(hasId to hasTitle)
+            }
+        }
+
         suspend fun updateFeedFull(newFeed: Feed, removeUnlistedItems: Boolean = false, overwriteStates: Boolean = false, downloadStatus: DownloadResult? = null) {
             Logd(TAG) { "updateFeedFull feed: ${newFeed.title}" }
             //        showStackTrace()
@@ -456,22 +471,15 @@ class Updater(val feeds: List<Feed>, val fullUpdate: Boolean = false, val doItAn
             downloadStatus?.addDetail("Added new episodes: $nNew")
             downloadStatus?.addDetail("Updated existing episodes: $nUpdated")
 
-            val unlistedUnworthyItems: MutableList<Episode> = mutableListOf()
             // identify episodes to be removed
             if (removeUnlistedItems) {
                 Logd(TAG) { "updateFeedFull building newFeedAssistant" }
-                val iterator = getEpisodes(null, null, feedId=savedFeed.id, copy = false).toMutableList().iterator()
-                while (iterator.hasNext()) {
-                    val feedItem = iterator.next()
-//                    Logd(TAG) { "updateFeedFull feedItem.identifyingValue ${feedItem.identifyingValue}" }
-                    if (episodesByIdentifyingValue(feedItem, savedFeed).isEmpty()) {
-                        if (!feedItem.isWorthy) unlistedUnworthyItems.add(feedItem)
-                        iterator.remove()
-                    }
-                }
-                if (unlistedUnworthyItems.isNotEmpty()) {
-                    eraseEpisodes(unlistedUnworthyItems)
-                    downloadStatus?.addDetail("Erased unlisted episodes: ${unlistedUnworthyItems.size}")
+                val savedList = getEpisodes(null, null, feedId=savedFeed.id, copy = false)
+                val unlistedUnworthies = delisted(newFeed.episodes, savedList)
+                if (unlistedUnworthies.isNotEmpty()) {
+                    Logd(TAG) { "updateFeedFull erasing unlistedUnworthies: ${unlistedUnworthies.size}"}
+                    eraseEpisodes(unlistedUnworthies)
+                    downloadStatus?.addDetail("Erased unlisted episodes: ${unlistedUnworthies.size}")
                 }
             }
             newFeed.episodes.clear()

@@ -271,7 +271,7 @@ enum class EpisodeSortOrder(val code: Int, val res: Int, val conditional: Boolea
             else Comparator { f1: Episode, f2: Episode -> f2.pubDate.compareTo(f1.pubDate) }
 
             val feeds: MutableList<List<Episode>> = mutableListOf()
-            for ((_, value) in map) {
+            for ([_, value] in map) {
                 value.sortWith(itemComparator)
                 feeds.add(value)
             }
