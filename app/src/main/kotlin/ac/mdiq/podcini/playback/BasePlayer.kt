@@ -340,7 +340,7 @@ abstract class BasePlayer {
         positionObserverJob = appMainScope.launch {
             while (isActive) {
                 if (isPlaying) positionFlow.value = getPlayerPosition()
-                delay(250.milliseconds)
+                delay(1.seconds)
             }
         }
         positionSaverJob = appMainScope.launch {

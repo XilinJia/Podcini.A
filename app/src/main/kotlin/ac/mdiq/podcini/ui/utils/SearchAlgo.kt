@@ -8,6 +8,7 @@ import ac.mdiq.podcini.storage.model.PAFeed
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder
 import ac.mdiq.podcini.storage.specs.EpisodeSortOrder.Companion.sortPairOf
 import ac.mdiq.podcini.ui.compose.NonlazyGrid
+import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.Logd
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -226,14 +227,9 @@ class SearchAlgo(val excluded: Set<SearchBy>) {
             val c = entryList[index]
             if (c !in excluded) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp, end = 10.dp)) {
                 var isChecked by remember { mutableStateOf(isSelected(c)) }
-                Checkbox(checked = isChecked,
-                    onCheckedChange = { newValue ->
-                        setSelected(c, newValue)
-                        isChecked = newValue
-                    }
-                )
+                Checkbox(checked = isChecked, onCheckedChange = { newValue -> setSelected(c, newValue); isChecked = newValue })
                 Spacer(modifier = Modifier.width(2.dp))
-                Text(stringResource(c.nameRes))
+                Text(stringResource(c.nameRes), color = textColor)
             }
         }
     }

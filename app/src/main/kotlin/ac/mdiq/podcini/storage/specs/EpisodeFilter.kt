@@ -259,7 +259,6 @@ class EpisodeFilter(vararg properties_: String, var andOr: String = "AND") {
     fun extractText(): String {
         val tqs = propertySet.filter { it.startsWith(States.text.name) }.mapNotNull { it.removePrefix("${States.text.name} ").takeIf(String::isNotBlank) }
         if (tqs.isEmpty()) return ""
-
         val regex = Regex("""(?i)(\bNOT\b)?\s*\(?\s*[^()]*?\bcontains\[[^\]]*]\s*'([^']+)'""")
         val termPositivity = LinkedHashMap<String, Boolean>()
         for (m in regex.findAll(tqs[0])) {

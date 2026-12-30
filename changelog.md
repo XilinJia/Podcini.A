@@ -1,3 +1,12 @@
+# 12.29.5
+
+* increased PlayUI update interval to 1 second
+* fixed episodes filter on text
+* in Statistics screen
+	* in Overview tab, date navigation icons are properly colored
+	* in Feeds tab, multiple measures can be selected from 
+	* in Months tab, fixed the chart and added measure options
+
 # 12.29.4
 
 * improved media control buttons in notification panel, lock screen, and Android Auto

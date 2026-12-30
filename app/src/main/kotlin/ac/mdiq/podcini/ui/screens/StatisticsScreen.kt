@@ -1,7 +1,6 @@
 package ac.mdiq.podcini.ui.screens
 
 import ac.mdiq.podcini.PodciniApp.Companion.appIOScope
-import ac.mdiq.podcini.PodciniApp.Companion.getAppContext
 import ac.mdiq.podcini.R
 import ac.mdiq.podcini.shared.nowInMillis
 import ac.mdiq.podcini.storage.database.appAttribsFlow
@@ -14,11 +13,13 @@ import ac.mdiq.podcini.storage.specs.EpisodeState
 import ac.mdiq.podcini.storage.specs.EpisodeState.Companion.fromCode
 import ac.mdiq.podcini.storage.specs.Rating
 import ac.mdiq.podcini.storage.utils.durationStringShort
+import ac.mdiq.podcini.ui.compose.CommonPopupCard
 import ac.mdiq.podcini.ui.compose.ConfirmDialog
 import ac.mdiq.podcini.ui.compose.DatesFilterDialog
 import ac.mdiq.podcini.ui.compose.EpisodeLazyColumn
 import ac.mdiq.podcini.ui.compose.borderColor
 import ac.mdiq.podcini.ui.compose.buttonColor
+import ac.mdiq.podcini.ui.compose.filterChipBorder
 import ac.mdiq.podcini.ui.compose.textColor
 import ac.mdiq.podcini.utils.Logd
 import ac.mdiq.podcini.utils.LogeFor
@@ -33,11 +34,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -46,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,6 +62,7 @@ import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,7 +80,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -84,17 +87,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -103,7 +101,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -128,7 +125,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.max
 import kotlin.reflect.KMutableProperty1
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.jvm.jvmErasure
@@ -170,36 +166,33 @@ class StatisticsVM: ViewModel() {
 
     fun loadDailyStats() {
         Logd(TAG) { "loadDailyStats" }
-        statsOfDay = resultFrom(date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds(), date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds())
+        statsOfDay = resultBetween(date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds(), date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds())
     }
 
-    internal suspend fun loadStatistics() {
-        fun numOfDays(): Int {
-            val fromMillis = if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate
-            val toMillis = if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()
-            val timeZone = TimeZoneContext.System.currentTimeZone()
-            val dateFrom = Instant.fromEpochMilliseconds(fromMillis).toLocalDateTime(timeZone).date
-            val dateTo = Instant.fromEpochMilliseconds(toMillis).toLocalDateTime(timeZone).date
-            return dateFrom.daysUntil(dateTo) + 1
+    suspend fun loadChart(by: ChartBy) {
+        withContext(Dispatchers.IO) {
+            try {
+                Logd(TAG) { "loadStatistics" }
+                statsResult = resultBetween(timeFilterFrom, timeFilterTo)
+                val chartValues = MutableList(statsResult.feedStats.size) { 0f }
+                statsResult.feedStats.sortWith { stat1, stat2 -> (stat2.item.measureBy(by) - stat1.item.measureBy(by)).toInt() }
+                for (i in statsResult.feedStats.indices) chartValues[i] = statsResult.feedStats[i].item.measureBy(by).toFloat()
+                chartData = LineChartData(chartValues)
+            } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
         }
+    }
+
+    suspend fun loadOverview() {
         withContext(Dispatchers.IO) {
             loadDailyStats()
             try {
                 Logd(TAG) { "loadStatistics" }
-                statsResult = resultFrom(timeFilterFrom, timeFilterTo)
-                statsResult.feedStats.sortWith { stat1, stat2 -> (stat2.item.timePlayed - stat1.item.timePlayed).toInt() }
-                val chartValues = MutableList(statsResult.feedStats.size) { 0f }
-                for (i in statsResult.feedStats.indices) chartValues[i] = statsResult.feedStats[i].item.timePlayed.toFloat()
-                chartData = LineChartData(chartValues)
-                numDays = numOfDays()
-                periodText = run {
-                    val tz = TimeZoneContext.System.currentTimeZone()
-                    val fromMillis = if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate
-                    val toMillis = if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()
-                    val dateFrom = Instant.fromEpochMilliseconds(fromMillis).toLocalDateTime(tz).date
-                    val dateTo = Instant.fromEpochMilliseconds(toMillis).toLocalDateTime(tz).date
-                    "${dateFrom.formatMMDDYY()} to ${dateTo.formatMMDDYY()}"
-                }
+                statsResult = resultBetween(timeFilterFrom, timeFilterTo)
+                val tz = TimeZoneContext.System.currentTimeZone()
+                val dateFrom = Instant.fromEpochMilliseconds(if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate).toLocalDateTime(tz).date
+                val dateTo = Instant.fromEpochMilliseconds(if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()).toLocalDateTime(tz).date
+                numDays = dateFrom.daysUntil(dateTo) + 1
+                periodText = "${dateFrom.formatMMDDYY()} to ${dateTo.formatMMDDYY()}"
             } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
         }
     }
@@ -363,19 +356,13 @@ fun StatisticsScreen() {
 
     @Composable
     fun Overview() {
-        LaunchedEffect(vm.statisticsState) { if (vm.chartData == null) vm.loadStatistics() }
+        LaunchedEffect(vm.statisticsState) { if (vm.chartData == null) vm.loadOverview() }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(0.90f).verticalScroll(rememberScrollState())) {
             Row {
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = {
-                    vm.date = vm.date.minus(7, DateTimeUnit.DAY)
-                    vm.loadDailyStats()
-                }) { Text("-7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { vm.date = vm.date.minus(7, DateTimeUnit.DAY); vm.loadDailyStats() }) { Text("-7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.weight(0.2f))
-                IconButton(onClick = {
-                    vm.date = vm.date.minus(1, DateTimeUnit.DAY)
-                    vm.loadDailyStats()
-                }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { vm.date = vm.date.minus(1, DateTimeUnit.DAY); vm.loadDailyStats() }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.weight(0.2f))
                 val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
                 TextButton(onClick = {
@@ -385,7 +372,7 @@ fun StatisticsScreen() {
                     navTo(Facets(modeName = QuickAccess.Custom.name))
                 }) { Text(dateText, style = MaterialTheme.typography.headlineSmall) }
                 Spacer(Modifier.weight(0.2f))
-                IconButton(onClick = {
+                TextButton(onClick = {
                     if (vm.date < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
                         vm.date = vm.date.plus(1, DateTimeUnit.DAY)
                         vm.loadDailyStats()
@@ -394,7 +381,7 @@ fun StatisticsScreen() {
                     Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.weight(0.2f))
-                IconButton(onClick = {
+                TextButton(onClick = {
                     if (vm.date.plus(6, DateTimeUnit.DAY) < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
                         vm.date = vm.date.plus(7, DateTimeUnit.DAY)
                         vm.loadDailyStats()
@@ -412,17 +399,26 @@ fun StatisticsScreen() {
         }
     }
 
+    var showChartByOptions by remember { mutableStateOf(false) }
+    var chartBy by remember { mutableStateOf(ChartBy.TimePlayed) }
+    if (showChartByOptions) CommonPopupCard(onDismiss = {showChartByOptions = false}) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+            for (by in ChartBy.entries) FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; chartBy = by;showChartByOptions = false }, selected = chartBy == by, border = filterChipBorder(chartBy == by))
+        }
+    }
+
     @Composable
     fun Feeds() {
-        LaunchedEffect(vm.statisticsState) { if (vm.statisticsState >= 0 && vm.chartData == null) vm.loadStatistics() }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        LaunchedEffect(vm.statisticsState, chartBy) { if (vm.statisticsState >= 0) vm.loadChart(chartBy) }
+        if (vm.chartData != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Spacer(Modifier.height(10.dp))
-            if (vm.chartData != null) HorizontalLineChart(vm.chartData!!)
+            HorizontalLineChart(vm.chartData!!)
             Spacer(Modifier.height(10.dp))
-            if (vm.chartData != null) {
-                Text(stringResource(R.string.sorted_by_started))
-                FeedsList(vm.statsResult, vm.chartData!!) { stat -> OverviewNumbers(stats = stat.item) }
+            Row {
+                Text(stringResource(R.string.measured_by), color = textColor)
+                Text(stringResource(chartBy.res), color = buttonColor, modifier = Modifier.clickable { showChartByOptions = !showChartByOptions })
             }
+            FeedsList(vm.statsResult, vm.chartData!!) { stat -> OverviewNumbers(stats = stat.item) }
         }
     }
 
@@ -450,46 +446,31 @@ fun StatisticsScreen() {
                 mItem.stats = resultOf(episodes)
                 months.add(mItem)
             }
+            vm.monthlyMaxDataValue = months.maxOf { it.stats.statTotal.measureBy(chartBy) }.toFloat()
+            Logd(TAG) { "loadMongthStats monthlyMaxDataValue: ${vm.monthlyMaxDataValue}"}
             vm.monthStats = months
-            for (item in vm.monthStats) vm.monthlyMaxDataValue = max(vm.monthlyMaxDataValue.toDouble(), item.stats.statTotal.timePlayed.toDouble()).toFloat()
         }
+
         @Composable
-        fun ClickableBarChart(bars: List<MonthlyStatistics>, onBarClick: (Int) -> Unit) {
-            val barRects = remember { mutableStateListOf<Rect>() }
-            val barWidth = 50f
-            val spaceBetweenBars = 20f
-            val totalContentWidth = remember { bars.size * (barWidth + spaceBetweenBars).toInt() }
-            val screenWidth = with(LocalDensity.current) { getAppContext().resources.displayMetrics.widthPixels.toDp() }
-            val barColor = buttonColor
-            Canvas(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(start = 10.dp, end = 10.dp).width(if (totalContentWidth.dp > screenWidth) totalContentWidth.dp else screenWidth).height(150.dp).border(1.dp, barColor)
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        barRects.forEachIndexed { index, rect ->
-                            if (rect.contains(offset)) {
-                                onBarClick(index)
-                                return@detectTapGestures
+        fun ClickableBarChart(bars: List<MonthlyStatistics>, maxDataValue: Float, barColor: Color, modifier: Modifier = Modifier, onBarClick: (Int) -> Unit) {
+            val barWidth = 25.dp
+            val spaceBetweenBars = 5.dp
+            val chartHeight = 150.dp
+            val labelHeight = 20.dp
+            BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).border(1.dp, barColor)) {
+                val minContentWidth = maxWidth
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = minContentWidth).padding(horizontal = spaceBetweenBars), horizontalArrangement = Arrangement.spacedBy(spaceBetweenBars), verticalAlignment = Alignment.Bottom) {
+                    bars.forEachIndexed { index, stats ->
+                        val ratio = if (maxDataValue > 0f) (stats.stats.statTotal.measureBy(chartBy) / maxDataValue).coerceIn(0f, 1f) else 0f
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(modifier = Modifier.width(barWidth).height(chartHeight), contentAlignment = Alignment.BottomCenter) {
+                                Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(ratio).background(barColor).clickable { onBarClick(index) })
+                            }
+                            HorizontalDivider(modifier = Modifier.width(barWidth), color = barColor.copy(alpha = 0.4f))
+                            Box(modifier = Modifier.width(barWidth).height(labelHeight), contentAlignment = Alignment.Center) {
+                                Text(text = stats.month.toString(), color = Color.Cyan, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                             }
                         }
-                    }
-                }) {
-                val maxHeight = size.height
-                val textOffsetY = maxHeight.toInt() + 20.dp.toPx()
-                barRects.clear()
-                val textPaint = android.graphics.Paint().apply {
-                    color = android.graphics.Color.CYAN
-                    textSize = 16.sp.toPx()
-                    textAlign = android.graphics.Paint.Align.CENTER
-                }
-                bars.forEachIndexed { index, stats ->
-                    val left = spaceBetweenBars + index * (barWidth + spaceBetweenBars)
-                    val right = left + barWidth
-                    val top = maxHeight * (1 - stats.stats.statTotal.timePlayed / vm.monthlyMaxDataValue)
-                    val barRect = Rect(left, top, right, maxHeight)
-                    barRects.add(barRect)
-                    drawRect(color = barColor, topLeft = barRect.topLeft, size = barRect.size)
-                    drawIntoCanvas { canvas ->
-                        val textX = left + barWidth / 2
-                        canvas.nativeCanvas.drawText(stats.month.toString(), textX, textOffsetY, textPaint)
                     }
                 }
             }
@@ -500,7 +481,7 @@ fun StatisticsScreen() {
             val start = LocalDate(year, month, 1).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
             val nextMonth = if (month == 12) LocalDate(year + 1, 1, 1) else LocalDate(year, month + 1, 1)
             val end = nextMonth.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() - 1000
-            val episodes = resultFrom(start, end).episodes
+            val episodes = resultBetween(start, end).episodes
             if (episodes.isNotEmpty()) {
                 facetsMode = QuickAccess.Custom
                 facetsCustomTag = "$year.$month"
@@ -509,10 +490,15 @@ fun StatisticsScreen() {
             }
         }
 
-        LaunchedEffect(vm.statisticsState, vm.monthStats.size) { if (vm.statisticsState >= 0 && vm.monthStats.isEmpty()) withContext(Dispatchers.IO) { loadMongthStats() } }
+        LaunchedEffect(vm.statisticsState, vm.monthStats.size, chartBy) { if (vm.statisticsState >= 0) withContext(Dispatchers.IO) { loadMongthStats() } }
 
         Column {
-            ClickableBarChart(vm.monthStats) { index -> onMonthClicked(index) }
+            ClickableBarChart(vm.monthStats, barColor = buttonColor, maxDataValue = vm.monthlyMaxDataValue) { index -> onMonthClicked(index) }
+            Spacer(Modifier.height(10.dp))
+            Row {
+                Text(stringResource(R.string.measured_by), color = textColor)
+                Text(stringResource(chartBy.res), color = buttonColor, modifier = Modifier.clickable { showChartByOptions = !showChartByOptions })
+            }
             val lazyListState = rememberLazyListState()
             LazyColumn(state = lazyListState, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -531,7 +517,7 @@ fun StatisticsScreen() {
     @Composable
     fun DownloadStats() {
         fun loadDownloadStatistics() {
-            vm.downloadstatsData = resultFrom(0, Long.MAX_VALUE, forDL = true)
+            vm.downloadstatsData = resultBetween(0, Long.MAX_VALUE, forDL = true)
             vm.downloadstatsData!!.feedStats.sortWith { stat1, stat2 -> (stat2.item.totalDownloadSize - stat1.item.totalDownloadSize).toInt() }
             val dataValues = MutableList(vm.downloadstatsData!!.feedStats.size) { 0f }
             for (i in vm.downloadstatsData!!.feedStats.indices) {
@@ -629,6 +615,16 @@ class LineChartData(val values: MutableList<Float>) {
     }
 }
 
+enum class ChartBy(val res: Int) {
+    TimePlayed(R.string.played_time),
+    Spend(R.string.spent),
+    Started(R.string.started),
+    Played(R.string.played),
+    Skipped(R.string.skipped),
+    Passed(R.string.passed),
+    Ignored(R.string.ignored)
+}
+
 class StatisticsItem {
     var timePlayed: Long = 0L  // in seconds, Respects speed, listening twice, ...
     var timeSpent: Long = 0L  // in seconds, actual time spent playing
@@ -665,6 +661,18 @@ class StatisticsItem {
     var episodesDownloadCount: Long = 0L   // Stores the number of episodes downloaded.
 }
 
+fun StatisticsItem.measureBy(by: ChartBy): Long {
+    return when (by) {
+        ChartBy.TimePlayed -> timePlayed
+        ChartBy.Spend -> timeSpent
+        ChartBy.Started -> durationStarted
+        ChartBy.Played -> durationPlayed
+        ChartBy.Skipped -> durationSkipped
+        ChartBy.Passed -> durationPassed
+        ChartBy.Ignored -> durationIgnored
+    }
+}
+
 class FeedStatistics {
     var feed: Feed = Feed()
     val item: StatisticsItem = StatisticsItem()
@@ -684,13 +692,6 @@ class StatisticsResult {
 }
 
 private const val TAG = "StatisticsScreen"
-
-private const val PREF_NAME: String = "StatisticsActivityPrefs"
-
-enum class Prefs {
-    FilterFrom,
-    FilterTo
-}
 
 private fun getStatsQueryText(timeFrom: Long, timeTo: Long): String {
     var qs = "(lastPlayedTime > $timeFrom AND lastPlayedTime < $timeTo)"
@@ -722,7 +723,8 @@ private fun resultOf(episodes: List<Episode>, feedId: Long = 0L, forDL: Boolean 
                 if (e.playStateSetTime > 0L && e.playStateSetTime < result.oldestDate) result.oldestDate = e.playStateSetTime
                 if (e.duration > 0) fStat.item.durationTotal += e.duration
                 else LogeFor(TAG, e.id, "episode duration abnormal: ${e.duration} state: ${fromCode(e.playState).name} ${e.title}")
-                Logd(TAG) { "resultOf e.playState: ${e.playState} e.timeSpent: ${e.timeSpent} ${e.playedDuration} ${e.title}" } //                    if (tSpent > 3 * max(e.playedDuration, 60000)) {
+                Logd(TAG) { "resultOf e.playState: ${e.playState} e.timeSpent: ${e.timeSpent} ${e.playedDuration} ${e.title}" }
+                //                    if (tSpent > 3 * max(e.playedDuration, 60000)) {
                 //                        Logt(TAG, "timeSpent: ${e.timeSpent} > playedDuration: ${e.playedDuration} ${e.title}")
                 ////                        tSpent = e.playedDuration.toLong()
                 //                    }
@@ -818,7 +820,7 @@ private fun resultOf(episodes: List<Episode>, feedId: Long = 0L, forDL: Boolean 
     return result
 }
 
-private fun resultFrom(timeFrom: Long, timeTo: Long, feedId: Long = 0L, forDL: Boolean = false): StatisticsResult {
+private fun resultBetween(timeFrom: Long, timeTo: Long, feedId: Long = 0L, forDL: Boolean = false): StatisticsResult {
     val qs2 = when {
         forDL -> ""
         else -> getStatsQueryText(timeFrom, timeTo)
@@ -837,19 +839,13 @@ private fun resultFrom(timeFrom: Long, timeTo: Long, feedId: Long = 0L, forDL: B
 fun FeedStatisticsDialog(title: String, feedId: Long, timeFrom: Long, timeTo: Long, showOpenFeed: Boolean = false, onDismiss: () -> Unit) {
     var fStat by remember { mutableStateOf(FeedStatistics()) }
     var episodes by remember { mutableStateOf<List<Episode>>(listOf())  }
-    fun loadStatistics() {
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) {
         try {
-            val data = resultFrom(timeFrom, timeTo, feedId)
-            if (data.feedStats.isNotEmpty()) {
-                Logd(TAG) { "loadStatistics data.feedStats: ${data.feedStats.size}" }
-                data.feedStats.sortWith { stat1, stat2 -> (stat2.item.timePlayed - stat1.item.timePlayed).toInt() }
-                fStat = data.feedStats[0]
-                Logd(TAG) { "loadStatistics durationTotal ${fStat.item.durationTotal}" }
-            }
+            val data = resultBetween(timeFrom, timeTo, feedId)
+            if (data.feedStats.isNotEmpty()) fStat = data.feedStats[0]
             episodes = data.episodes
         } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
-    }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { loadStatistics() } }
+    } }
     Popup(alignment = Alignment.Center, onDismissRequest = { onDismiss() }, properties = PopupProperties(focusable = false, dismissOnClickOutside = false)) {
         val dialogWindowProvider = LocalView.current.parent as? DialogWindowProvider
         dialogWindowProvider?.window?.setGravity(Gravity.TOP)

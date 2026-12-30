@@ -45,7 +45,7 @@
 
     <string name="overview">Overview</string>
     <string name="months_statistics_label">Months</string>
-    <string name="sorted_by_started">Sorted by time of started</string>
+    <string name="measured_by">Measured by: </string>
 
     <string name="notification_pref_fragment">Notifications</string>
     <string name="current_episode">Current</string>
@@ -552,6 +552,8 @@
 
     <string name="completed_date">Completed date</string>
     <string name="duration">Duration</string>
+    <string name="played_time">Played time</string>
+
     <string name="spent">Spent</string>
     <string name="started">Started</string>
     <string name="daily_average">Daily average</string>

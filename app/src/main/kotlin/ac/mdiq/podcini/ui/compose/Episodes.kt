@@ -649,10 +649,7 @@ fun EpisodeDetails(episode: Episode, fetchWebdata: Boolean = true) {
             var showTodos by remember { mutableStateOf(false) }
             var showDone by remember { mutableStateOf(false) }
             Row(modifier = Modifier.padding(start = 15.dp, end = 10.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Todos:", color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.clickable {
-                    onTodo = null
-                    showTodoDialog = true
-                })
+                Text("Todos:", color = buttonColor, style = CustomTextStyles.titleCustom, modifier = Modifier.clickable { onTodo = null; showTodoDialog = true })
                 Spacer(Modifier.width(20.dp))
                 Checkbox(checked = showTodos, onCheckedChange = { showTodos = it })
                 Text(text = stringResource(R.string.show), style = MaterialTheme.typography.bodyMedium)
@@ -1117,10 +1114,7 @@ fun TodoDialog(episode: Episode, todo: Todo? = null, onDismiss: () -> Unit) {
             val ymdhm = rememberTextFieldState(initialText = "${zdt.year}.${zdt.month.number}.${zdt.day}.${zdt.hour}.${zdt.minute}")
             var setDueTime by remember { mutableStateOf(editDueTime) }
             Row {
-                Text(text = stringResource(R.string.due_time), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 10.dp).clickable(onClick = {
-                    editDueTime = !editDueTime
-                    //                    if (todo != null) dueTime = if (editDueTime) todo.dueTime else 0
-                }))
+                Text(text = stringResource(R.string.due_time), color = buttonColor, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 10.dp).clickable(onClick = { editDueTime = !editDueTime }))
                 Text(if (setDueTime) ymdhm.text.toString() else "")
             }
             var notify by remember { mutableStateOf(false) }
@@ -1171,8 +1165,7 @@ fun TodoDialog(episode: Episode, todo: Todo? = null, onDismiss: () -> Unit) {
                             if (dueTime > sysTime) {
                                 if (priorDueTime > 0L && priorDueTime != dueTime) cancelTimer(priorDueTime)
                                 playEpisodeAtTime(dueTime, episode.id)
-                            }
-                            else Logt(TAG, "Can not notify at the due time in the past")
+                            } else Logt(TAG, "Can not notify at the due time in the past")
                         }
                     } catch (e: Throwable) { Loge(TAG, e, "editing Todo error")}
                 }
@@ -1365,12 +1358,12 @@ fun EpisodesFilterDialog(filter_: EpisodeFilter, disabledSet: MutableSet<Episode
                 Column(modifier = Modifier.fillMaxWidth()) {
                     var expandRow by remember { mutableStateOf(false) }
                     val searchAlgo = remember { SearchAlgo(setOf(SearchBy.AUTHOR)) }
-                    var queryText by remember { mutableStateOf(filter.extractText()) }
+                    var queryText by remember(selectNone) { mutableStateOf(if (selectNone) "" else filter.extractText()) }
                     var showSearchBy by remember { mutableStateOf(false) }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 5.dp, bottom = 2.dp).fillMaxWidth()) {
                         Text(stringResource(R.string.text_label) + "… :", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = if (queryText.isBlank()) buttonColor else buttonAltColor, modifier = Modifier.clickable { expandRow = !expandRow })
                         Spacer(Modifier.width(20.dp))
-                        if (expandRow) Text(stringResource(R.string.show_criteria), color = buttonColor, modifier = Modifier.clickable {showSearchBy = !showSearchBy})
+                        if (expandRow) Text(stringResource(R.string.show_criteria), color = buttonColor, modifier = Modifier.clickable { showSearchBy = !showSearchBy })
                     }
                     if (expandRow) {
                         SearchBarRow(R.string.search_hint, defaultText = queryText, modifier = Modifier.fillMaxWidth().padding(start = 10.dp)) { query ->
