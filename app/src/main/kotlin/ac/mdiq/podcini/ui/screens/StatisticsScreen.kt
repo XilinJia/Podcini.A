@@ -30,7 +30,6 @@ import ac.mdiq.podcini.utils.formatMMDDYY
 import ac.mdiq.podcini.utils.formatShortFileSize
 import android.view.Gravity
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,8 +85,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -131,71 +128,17 @@ import kotlin.reflect.jvm.jvmErasure
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-
 class StatisticsVM: ViewModel() {
     internal var statisticsState by mutableIntStateOf(0)
     internal val selectedTabIndex = mutableIntStateOf(0)
 
     var date by mutableStateOf(Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date)
 
-    var statsOfDay by mutableStateOf(StatisticsResult())
     var statsResult by mutableStateOf(StatisticsResult())
 
     var chartData by mutableStateOf<LineChartData?>(null)
     var timeFilterFrom by mutableLongStateOf(appAttribsFlow!!.value.statisticsFrom)
     var timeFilterTo by mutableLongStateOf(appAttribsFlow!!.value.statisticsUntil.takeIf { it != 0L } ?: Long.MAX_VALUE)
-    var numDays by mutableIntStateOf(1)
-    var periodText by mutableStateOf("")
-
-    var monthStats by mutableStateOf<List<MonthlyStatistics>>(listOf())
-    var monthlyMaxDataValue by mutableFloatStateOf(1f)
-
-    internal var downloadstatsData by mutableStateOf<StatisticsResult?>(null)
-    internal var downloadChartData by mutableStateOf<LineChartData?>(null)
-
-    internal fun setTimeFilter(timeFilterFrom_: Long, timeFilterTo_: Long) {
-        timeFilterFrom = timeFilterFrom_
-        timeFilterTo = timeFilterTo_
-        appIOScope.launch {
-            upsert(appAttribsFlow!!.value) {
-                it.statisticsFrom = timeFilterFrom_
-                it.statisticsUntil = timeFilterTo_
-            }
-        }
-    }
-
-    fun loadDailyStats() {
-        Logd(TAG) { "loadDailyStats" }
-        statsOfDay = resultBetween(date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds(), date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds())
-    }
-
-    suspend fun loadChart(by: ChartBy) {
-        withContext(Dispatchers.IO) {
-            try {
-                Logd(TAG) { "loadStatistics" }
-                statsResult = resultBetween(timeFilterFrom, timeFilterTo)
-                val chartValues = MutableList(statsResult.feedStats.size) { 0f }
-                statsResult.feedStats.sortWith { stat1, stat2 -> (stat2.item.measureBy(by) - stat1.item.measureBy(by)).toInt() }
-                for (i in statsResult.feedStats.indices) chartValues[i] = statsResult.feedStats[i].item.measureBy(by).toFloat()
-                chartData = LineChartData(chartValues)
-            } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
-        }
-    }
-
-    suspend fun loadOverview() {
-        withContext(Dispatchers.IO) {
-            loadDailyStats()
-            try {
-                Logd(TAG) { "loadStatistics" }
-                statsResult = resultBetween(timeFilterFrom, timeFilterTo)
-                val tz = TimeZoneContext.System.currentTimeZone()
-                val dateFrom = Instant.fromEpochMilliseconds(if (timeFilterFrom != 0L) timeFilterFrom else statsResult.oldestDate).toLocalDateTime(tz).date
-                val dateTo = Instant.fromEpochMilliseconds(if (timeFilterTo != Long.MAX_VALUE) timeFilterTo else nowInMillis()).toLocalDateTime(tz).date
-                numDays = dateFrom.daysUntil(dateTo) + 1
-                periodText = "${dateFrom.formatMMDDYY()} to ${dateTo.formatMMDDYY()}"
-            } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
-        }
-    }
 }
 
 @Composable
@@ -275,11 +218,7 @@ fun StatisticsScreen() {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             vm.chartData = null
-            vm.statsOfDay = StatisticsResult()
             vm.statsResult = StatisticsResult()
-            vm.monthStats = listOf()
-            vm.downloadstatsData = null
-            vm.downloadChartData = null
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
@@ -313,17 +252,125 @@ fun StatisticsScreen() {
     }
 
     @Composable
-    fun HorizontalLineChart(lineChartData: LineChartData) {
+    fun Overview() {
+        var numDays by remember { mutableIntStateOf(1) }
+        var periodText by remember { mutableStateOf("") }
+        var statsOfDay by remember { mutableStateOf(StatisticsResult()) }
+
+        fun loadDailyStats() {
+            Logd(TAG) { "loadDailyStats" }
+            statsOfDay = resultBetween(vm.date.atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds(), vm.date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZoneContext.System.currentTimeZone()).toEpochMilliseconds())
+        }
+
+        LaunchedEffect(vm.statisticsState) {
+            if (vm.chartData == null) {
+                withContext(Dispatchers.IO) {
+                    loadDailyStats()
+                    try {
+                        Logd(TAG) { "loadStatistics" }
+                        vm.statsResult = resultBetween(vm.timeFilterFrom, vm.timeFilterTo)
+                        val tz = TimeZoneContext.System.currentTimeZone()
+                        val dateFrom = Instant.fromEpochMilliseconds(if (vm.timeFilterFrom != 0L) vm.timeFilterFrom else vm.statsResult.oldestDate).toLocalDateTime(tz).date
+                        val dateTo = Instant.fromEpochMilliseconds(if (vm.timeFilterTo != Long.MAX_VALUE) vm.timeFilterTo else nowInMillis()).toLocalDateTime(tz).date
+                        numDays = dateFrom.daysUntil(dateTo) + 1
+                        periodText = "${dateFrom.formatMMDDYY()} to ${dateTo.formatMMDDYY()}"
+                    } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(0.90f).verticalScroll(rememberScrollState())) {
+            Row {
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { vm.date = vm.date.minus(7, DateTimeUnit.DAY); loadDailyStats() }) { Text("-7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.weight(0.2f))
+                TextButton(onClick = { vm.date = vm.date.minus(1, DateTimeUnit.DAY); loadDailyStats() }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                Spacer(Modifier.weight(0.2f))
+                val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
+                TextButton(onClick = {
+                    facetsMode = QuickAccess.Custom
+                    facetsCustomTag = dateText
+                    facetsCustomQuery = realm.query(Episode::class).query("id IN $0", statsOfDay.episodes.map { it.id })
+                    navTo(Facets(modeName = QuickAccess.Custom.name))
+                }) { Text(dateText, style = MaterialTheme.typography.headlineSmall) }
+                Spacer(Modifier.weight(0.2f))
+                TextButton(onClick = {
+                    if (vm.date < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
+                        vm.date = vm.date.plus(1, DateTimeUnit.DAY)
+                        loadDailyStats()
+                    } }) {
+                    val plusText = remember(vm.date) { if (vm.date >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+" }
+                    Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.weight(0.2f))
+                TextButton(onClick = {
+                    if (vm.date.plus(6, DateTimeUnit.DAY) < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
+                        vm.date = vm.date.plus(7, DateTimeUnit.DAY)
+                        loadDailyStats()
+                    } }) {
+                    val plusText = remember(vm.date) { if (vm.date.plus(6, DateTimeUnit.DAY) >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+7" }
+                    Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            OverviewNumbers(statsOfDay.statItem)
+            TextButton(onClick = { showFilterDialog = true }, modifier = Modifier.padding(top = 20.dp)) { Text(periodText, style = MaterialTheme.typography.headlineSmall) }
+            OverviewNumbers(vm.statsResult.statItem)
+            Text(stringResource(R.string.daily_average), style = MaterialTheme.typography.headlineSmall, color = textColor, modifier = Modifier.padding(top = 20.dp))
+            OverviewNumbers(vm.statsResult.statItem, numDays)
+        }
+    }
+
+    var showMeasureByOptions by remember { mutableStateOf(false) }
+    var measureBy by remember { mutableStateOf(MeasureBy.TimePlayed) }
+    var showCombined by remember { mutableStateOf(false) }
+    if (showMeasureByOptions) CommonPopupCard(onDismiss = { showMeasureByOptions = false }) {
+        Column(modifier = Modifier.padding(5.dp)) {
+            Text(stringResource(R.string.time))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                for (by in MeasureBy.entries) {
+                    if (by.code > 2) break
+                    FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; measureBy = by;showMeasureByOptions = false }, selected = measureBy == by, border = filterChipBorder(measureBy == by))
+                }
+            }
+            Text(stringResource(R.string.duration))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                for (by in MeasureBy.entries) {
+                    if (by.code < 10) continue
+                    if (by.code >= 20) break
+                    if (by.code == 10 && !showCombined) continue
+                    FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; measureBy = by;showMeasureByOptions = false }, selected = measureBy == by, border = filterChipBorder(measureBy == by))
+                }
+            }
+            Text(stringResource(R.string.count))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                for (by in MeasureBy.entries) {
+                    if (by.code < 20) continue
+                    if (by.code >= 30) break
+                    if (by.code == 20 && !showCombined) continue
+                    FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; measureBy = by;showMeasureByOptions = false }, selected = measureBy == by, border = filterChipBorder(measureBy == by))
+                }
+            }
+            Text(stringResource(R.string.edit))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                for (by in MeasureBy.entries) {
+                    if (by.code < 30) continue
+                    if (by.code == 30 && !showCombined) continue
+                    FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; measureBy = by;showMeasureByOptions = false }, selected = measureBy == by, border = filterChipBorder(measureBy == by))
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun HorizontalLineChart(lineChartData: LineChartData, modifier: Modifier = Modifier) {
         val data = lineChartData.values
         val total = data.sum()
-        Canvas(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp).height(20.dp)) {
-            val canvasWidth = size.width
-            val canvasHeight = size.height
-            var startX = 0f
-            for (index in data.indices) {
-                val segmentWidth = (data[index] / total) * canvasWidth
-                drawRect(color = lineChartData.getComposeColorOfItem(index), topLeft = Offset(startX, 0f), size = Size(segmentWidth, canvasHeight))
-                startX += segmentWidth
+        Row(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp).height(20.dp)) {
+            if (total > 0f) {
+                data.forEachIndexed { index, value ->
+                    val fraction = value / total
+                    if (fraction > 0f) Box(modifier = Modifier.weight(fraction).fillMaxHeight().background(lineChartData.colorOfItem(index)))
+                }
             }
         }
     }
@@ -345,7 +392,7 @@ fun StatisticsScreen() {
                         feedTitle = feedStats.feed.title ?: "No title"
                         showFeedStats = true
                     }) {
-                        val chipColor = lineChartData.getComposeColorOfItem(index)
+                        val chipColor = lineChartData.colorOfItem(index)
                         Text("⬤" + (feedStats.feed.title?:"No title"), maxLines = 1, color = chipColor, style = MaterialTheme.typography.bodyMedium)
                         infoCB(feedStats)
                     }
@@ -355,68 +402,30 @@ fun StatisticsScreen() {
     }
 
     @Composable
-    fun Overview() {
-        LaunchedEffect(vm.statisticsState) { if (vm.chartData == null) vm.loadOverview() }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth(0.90f).verticalScroll(rememberScrollState())) {
-            Row {
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { vm.date = vm.date.minus(7, DateTimeUnit.DAY); vm.loadDailyStats() }) { Text("-7", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.weight(0.2f))
-                TextButton(onClick = { vm.date = vm.date.minus(1, DateTimeUnit.DAY); vm.loadDailyStats() }) { Text("-", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.weight(0.2f))
-                val dateText = remember(vm.date) { if (vm.date == Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) context.getString(R.string.statistics_today) else vm.date.formatMMDDYY() }
-                TextButton(onClick = {
-                    facetsMode = QuickAccess.Custom
-                    facetsCustomTag = dateText
-                    facetsCustomQuery = realm.query(Episode::class).query("id IN $0", vm.statsOfDay.episodes.map { it.id })
-                    navTo(Facets(modeName = QuickAccess.Custom.name))
-                }) { Text(dateText, style = MaterialTheme.typography.headlineSmall) }
-                Spacer(Modifier.weight(0.2f))
-                TextButton(onClick = {
-                    if (vm.date < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
-                        vm.date = vm.date.plus(1, DateTimeUnit.DAY)
-                        vm.loadDailyStats()
-                    } }) {
-                    val plusText = remember(vm.date) { if (vm.date >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+" }
-                    Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.weight(0.2f))
-                TextButton(onClick = {
-                    if (vm.date.plus(6, DateTimeUnit.DAY) < Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) {
-                        vm.date = vm.date.plus(7, DateTimeUnit.DAY)
-                        vm.loadDailyStats()
-                    } }) {
-                    val plusText = remember(vm.date) { if (vm.date.plus(6, DateTimeUnit.DAY) >= Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date) "" else "+7" }
-                    Text(plusText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            OverviewNumbers(vm.statsOfDay.statTotal)
-            TextButton(onClick = { showFilterDialog = true }, modifier = Modifier.padding(top = 20.dp)) { Text(vm.periodText, style = MaterialTheme.typography.headlineSmall) }
-            OverviewNumbers(vm.statsResult.statTotal)
-            Text(stringResource(R.string.daily_average), style = MaterialTheme.typography.headlineSmall, color = textColor, modifier = Modifier.padding(top = 20.dp))
-            OverviewNumbers(vm.statsResult.statTotal, vm.numDays)
-        }
-    }
-
-    var showChartByOptions by remember { mutableStateOf(false) }
-    var chartBy by remember { mutableStateOf(ChartBy.TimePlayed) }
-    if (showChartByOptions) CommonPopupCard(onDismiss = {showChartByOptions = false}) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
-            for (by in ChartBy.entries) FilterChip(label = { Text(stringResource(by.res)) }, onClick = { vm.chartData = null; chartBy = by;showChartByOptions = false }, selected = chartBy == by, border = filterChipBorder(chartBy == by))
-        }
-    }
-
-    @Composable
     fun Feeds() {
-        LaunchedEffect(vm.statisticsState, chartBy) { if (vm.statisticsState >= 0) vm.loadChart(chartBy) }
+        LaunchedEffect(vm.statisticsState, measureBy) {
+            if (measureBy.code % 10 == 0) measureBy = MeasureBy.TimePlayed
+            showCombined = false
+            if (vm.statisticsState >= 0) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        Logd(TAG) { "loadStatistics" }
+                        vm.statsResult = resultBetween(vm.timeFilterFrom, vm.timeFilterTo)
+                        val chartValues = MutableList(vm.statsResult.feedStats.size) { 0f }
+                        vm.statsResult.feedStats.sortWith { stat1, stat2 -> (stat2.item.measureBy(measureBy) - stat1.item.measureBy(measureBy)).toInt() }
+                        for (i in vm.statsResult.feedStats.indices) chartValues[i] = vm.statsResult.feedStats[i].item.measureBy(measureBy).toFloat()
+                        vm.chartData = LineChartData(chartValues)
+                    } catch (error: Throwable) { Logs(TAG, error, "loadStatistics failed") }
+                }
+            }
+        }
         if (vm.chartData != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Spacer(Modifier.height(10.dp))
             HorizontalLineChart(vm.chartData!!)
             Spacer(Modifier.height(10.dp))
             Row {
                 Text(stringResource(R.string.measured_by), color = textColor)
-                Text(stringResource(chartBy.res), color = buttonColor, modifier = Modifier.clickable { showChartByOptions = !showChartByOptions })
+                Text(stringResource(measureBy.res), color = buttonColor, modifier = Modifier.clickable { showMeasureByOptions = !showMeasureByOptions })
             }
             FeedsList(vm.statsResult, vm.chartData!!) { stat -> OverviewNumbers(stats = stat.item) }
         }
@@ -424,60 +433,45 @@ fun StatisticsScreen() {
 
     @Composable
     fun MonthlyStats() {
-        fun loadMongthStats() {
-            val medias = realm.query(Episode::class).query(getStatsQueryText(vm.timeFilterFrom, vm.timeFilterTo)).find()
-            val groupdMedias = medias.groupBy {
-                val millis = if (it.lastPlayedTime > 0L) it.lastPlayedTime else it.playStateSetTime
-                val dateTime = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
-                "${dateTime.year}-${dateTime.month.number}"
+        var monthStats by remember { mutableStateOf<List<MonthlyStatistics>>(listOf()) }
+        var monthlyMax by remember { mutableFloatStateOf(1f) }
+
+        LaunchedEffect(vm.statisticsState, monthStats.size, measureBy) {
+            showCombined = true
+            if (vm.statisticsState >= 0) withContext(Dispatchers.IO) {
+                val medias = realm.query(Episode::class).query(getStatsQueryText(vm.timeFilterFrom, vm.timeFilterTo)).find()
+                val groupdMedias = medias.groupBy {
+                    val millis = if (it.lastPlayedTime > 0L) it.lastPlayedTime else it.playStateSetTime
+                    val dateTime = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZoneContext.System.currentTimeZone())
+                    "${dateTime.year}-${dateTime.month.number}"
+                }
+                val orderedGroupedItems = groupdMedias.toList().sortedBy {
+                    val [key, _] = it
+                    val year = key.substringBefore("-").toInt()
+                    val month = key.substringAfter("-").toInt()
+                    year * 12 + month
+                }.toMap()
+                val months: MutableList<MonthlyStatistics> = mutableListOf()
+                for (key in orderedGroupedItems.keys) {
+                    val episodes = orderedGroupedItems[key] ?: continue
+                    val mItem = MonthlyStatistics()
+                    mItem.year = key.substringBefore("-").toInt()
+                    mItem.month = key.substringAfter("-").toInt()
+                    mItem.stats = resultOf(episodes)
+                    months.add(mItem)
+                }
+                monthlyMax = if (measureBy.code % 10 != 0) months.maxOf { it.stats.statItem.measureBy(measureBy) }.toFloat() else months.maxOf {
+                    val item = it.stats.statItem
+                    item.combined(measureBy).sumOf { s -> item.measureBy(s) }
+                }.toFloat()
+                Logd(TAG) { "loadMongthStats monthlyMaxDataValue: $monthlyMax"}
+                monthStats = months
             }
-            val orderedGroupedItems = groupdMedias.toList().sortedBy {
-                val [key, _] = it
-                val year = key.substringBefore("-").toInt()
-                val month = key.substringAfter("-").toInt()
-                year * 12 + month
-            }.toMap()
-            val months: MutableList<MonthlyStatistics> = mutableListOf()
-            for (key in orderedGroupedItems.keys) {
-                val episodes = orderedGroupedItems[key] ?: continue
-                val mItem = MonthlyStatistics()
-                mItem.year = key.substringBefore("-").toInt()
-                mItem.month = key.substringAfter("-").toInt()
-                mItem.stats = resultOf(episodes)
-                months.add(mItem)
-            }
-            vm.monthlyMaxDataValue = months.maxOf { it.stats.statTotal.measureBy(chartBy) }.toFloat()
-            Logd(TAG) { "loadMongthStats monthlyMaxDataValue: ${vm.monthlyMaxDataValue}"}
-            vm.monthStats = months
         }
 
-        @Composable
-        fun ClickableBarChart(bars: List<MonthlyStatistics>, maxDataValue: Float, barColor: Color, modifier: Modifier = Modifier, onBarClick: (Int) -> Unit) {
-            val barWidth = 25.dp
-            val spaceBetweenBars = 5.dp
-            val chartHeight = 150.dp
-            val labelHeight = 20.dp
-            BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(horizontal = 10.dp).border(1.dp, barColor)) {
-                val minContentWidth = maxWidth
-                Row(modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = minContentWidth).padding(horizontal = spaceBetweenBars), horizontalArrangement = Arrangement.spacedBy(spaceBetweenBars), verticalAlignment = Alignment.Bottom) {
-                    bars.forEachIndexed { index, stats ->
-                        val ratio = if (maxDataValue > 0f) (stats.stats.statTotal.measureBy(chartBy) / maxDataValue).coerceIn(0f, 1f) else 0f
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(modifier = Modifier.width(barWidth).height(chartHeight), contentAlignment = Alignment.BottomCenter) {
-                                Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(ratio).background(barColor).clickable { onBarClick(index) })
-                            }
-                            HorizontalDivider(modifier = Modifier.width(barWidth), color = barColor.copy(alpha = 0.4f))
-                            Box(modifier = Modifier.width(barWidth).height(labelHeight), contentAlignment = Alignment.Center) {
-                                Text(text = stats.month.toString(), color = Color.Cyan, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-                }
-            }
-        }
         fun onMonthClicked(index: Int) {
-            val year = vm.monthStats[index].year
-            val month = vm.monthStats[index].month
+            val year = monthStats[index].year
+            val month = monthStats[index].month
             val start = LocalDate(year, month, 1).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
             val nextMonth = if (month == 12) LocalDate(year + 1, 1, 1) else LocalDate(year, month + 1, 1)
             val end = nextMonth.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() - 1000
@@ -490,23 +484,60 @@ fun StatisticsScreen() {
             }
         }
 
-        LaunchedEffect(vm.statisticsState, vm.monthStats.size, chartBy) { if (vm.statisticsState >= 0) withContext(Dispatchers.IO) { loadMongthStats() } }
-
         Column {
-            ClickableBarChart(vm.monthStats, barColor = buttonColor, maxDataValue = vm.monthlyMaxDataValue) { index -> onMonthClicked(index) }
+            val barWidth = 25.dp
+            val spaceBetweenBars = 5.dp
+            val chartHeight = 150.dp
+            val barColor = Color(CHART_COLORS[0])
+            var segRes by remember { mutableStateOf(listOf<Int>()) }
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).border(1.dp, borderColor)) {
+                val minContentWidth = maxWidth
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()).widthIn(min = minContentWidth).padding(horizontal = spaceBetweenBars), horizontalArrangement = Arrangement.spacedBy(spaceBetweenBars), verticalAlignment = Alignment.Bottom) {
+                    monthStats.forEachIndexed { index, ms ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(modifier = Modifier.width(barWidth).height(chartHeight), contentAlignment = Alignment.BottomCenter) {
+                                if (measureBy.code % 10 != 0) {
+                                    segRes = listOf()
+                                    val ratio = if (monthlyMax > 0f) (ms.stats.statItem.measureBy(measureBy) / monthlyMax).coerceIn(0f, 1f) else 0f
+                                    Box(modifier = Modifier.fillMaxWidth().fillMaxHeight(ratio).background(barColor).clickable { onMonthClicked(index) })
+                                } else {
+                                    val item = ms.stats.statItem
+                                    val segments = item.combined(measureBy)
+                                    segRes = segments.map { it.res }
+                                    Column(modifier = Modifier.width(barWidth).height(chartHeight).clickable { onMonthClicked(index) }, verticalArrangement = Arrangement.Bottom) {
+                                        segments.forEachIndexed { index, seg ->
+                                            val segRatio = if (monthlyMax > 0f) (item.measureBy(seg) / monthlyMax).coerceIn(0f, 1f) else 0f
+                                            Box(modifier = Modifier.fillMaxWidth().height(chartHeight * segRatio).background(Color(CHART_COLORS[index % CHART_COLORS.size])))
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalDivider(modifier = Modifier.width(barWidth), color = barColor.copy(alpha = 0.4f))
+                            Box(modifier = Modifier.width(barWidth).height(20.dp), contentAlignment = Alignment.Center) {
+                                Text(text = ms.month.toString(), color = textColor, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+            }
+            if (segRes.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(10.dp)) {
+                    for (i in segRes.indices) Text(stringResource(segRes[i]), color = Color(CHART_COLORS[i % CHART_COLORS.size]))
+                }
+            }
             Spacer(Modifier.height(10.dp))
             Row {
                 Text(stringResource(R.string.measured_by), color = textColor)
-                Text(stringResource(chartBy.res), color = buttonColor, modifier = Modifier.clickable { showChartByOptions = !showChartByOptions })
+                Text(stringResource(measureBy.res), color = buttonColor, modifier = Modifier.clickable { showMeasureByOptions = !showMeasureByOptions })
             }
             val lazyListState = rememberLazyListState()
             LazyColumn(state = lazyListState, modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 30.dp, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(vm.monthStats) { index, item ->
+                itemsIndexed(monthStats) { index, item ->
                     Row(Modifier.background(MaterialTheme.colorScheme.surface).clickable { onMonthClicked(index) }) {
                         Column {
                             Text("${item.year}-${item.month}", color = textColor, style = MaterialTheme.typography.headlineSmall)
-                            OverviewNumbers(item.stats.statTotal)
+                            OverviewNumbers(item.stats.statItem)
                         }
                     }
                 }
@@ -516,33 +547,47 @@ fun StatisticsScreen() {
 
     @Composable
     fun DownloadStats() {
+        var downloadstatsData by remember { mutableStateOf<StatisticsResult?>(null) }
+        var downloadChartData by remember { mutableStateOf<LineChartData?>(null) }
+
         fun loadDownloadStatistics() {
-            vm.downloadstatsData = resultBetween(0, Long.MAX_VALUE, forDL = true)
-            vm.downloadstatsData!!.feedStats.sortWith { stat1, stat2 -> (stat2.item.totalDownloadSize - stat1.item.totalDownloadSize).toInt() }
-            val dataValues = MutableList(vm.downloadstatsData!!.feedStats.size) { 0f }
-            for (i in vm.downloadstatsData!!.feedStats.indices) {
-                val stat = vm.downloadstatsData!!.feedStats[i]
-                dataValues[i] = stat.item.totalDownloadSize.toFloat()
-            }
-            vm.downloadChartData = LineChartData(dataValues)
+            downloadstatsData = resultBetween(0, Long.MAX_VALUE, forDL = true)
+            downloadstatsData!!.feedStats.sortWith { stat1, stat2 -> (stat2.item.totalDownloadSize - stat1.item.totalDownloadSize).toInt() }
+            val dataValues = MutableList(downloadstatsData!!.feedStats.size) { 0f }
+            for (i in downloadstatsData!!.feedStats.indices) dataValues[i] = downloadstatsData!!.feedStats[i].item.totalDownloadSize.toFloat()
+            downloadChartData = LineChartData(dataValues)
         }
-        if (vm.downloadstatsData == null) loadDownloadStatistics()
-        
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+        LaunchedEffect(Unit) {
+            if (downloadstatsData == null) loadDownloadStatistics()
+        }
+
+        if (downloadstatsData != null && downloadChartData != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.total_size_downloaded_podcasts), color = textColor, modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
-            Text(formatShortFileSize(vm.downloadChartData!!.sum.toLong()), color = textColor)
+            Text(formatShortFileSize(downloadChartData!!.sum.toLong()), color = textColor)
             Spacer(Modifier.height(5.dp))
-            if (vm.downloadChartData != null) HorizontalLineChart(vm.downloadChartData!!)
+            HorizontalLineChart(downloadChartData!!)
             Spacer(Modifier.height(5.dp))
-            if (vm.downloadstatsData != null && vm.downloadChartData != null) FeedsList(vm.downloadstatsData!!, vm.downloadChartData!!) { stat ->
+            FeedsList(downloadstatsData!!, downloadChartData!!) { stat ->
                 val info = ("${formatShortFileSize(stat.item.totalDownloadSize)} • " + "${stat.item.episodesDownloadCount}"+context.getString(R.string.episodes_suffix))
                 Text(info, color = textColor, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 2.dp))
             }
         }
     }
 
+    fun setTimeFilter(timeFilterFrom_: Long, timeFilterTo_: Long) {
+        vm.timeFilterFrom = timeFilterFrom_
+        vm.timeFilterTo = timeFilterTo_
+        appIOScope.launch {
+            upsert(appAttribsFlow!!.value) {
+                it.statisticsFrom = timeFilterFrom_
+                it.statisticsUntil = timeFilterTo_
+            }
+        }
+    }
+
     ConfirmDialog(titleRes = R.string.statistics_reset_data, message = stringResource(R.string.statistics_reset_data_msg), showDialog = showResetDialog) {
-        vm.setTimeFilter(0L, Long.MAX_VALUE)
+        setTimeFilter(0L, Long.MAX_VALUE)
         appIOScope.launch {
             try {
                 while (realm.query(Episode::class).query("playedDuration != 0 || timeSpent != 0").count().find() > 0) {
@@ -567,7 +612,7 @@ fun StatisticsScreen() {
     }
     if (showFilterDialog) DatesFilterDialog(from = vm.timeFilterFrom, to = vm.timeFilterTo, oldestDate = vm.statsResult.oldestDate, onDismiss = { showFilterDialog = false} ) { from, to ->
         Logd(TAG) { "confirm DatesFilterDialog ${vm.timeFilterFrom} $from ${vm.timeFilterTo} $to" }
-        vm.setTimeFilter(from, to)
+        setTimeFilter(from, to)
         vm.chartData = null
         vm.statisticsState++
     }
@@ -603,26 +648,51 @@ class LineChartData(val values: MutableList<Float>) {
         for (datum in values) valueSum += datum
         this.sum = valueSum
     }
-    fun getComposeColorOfItem(index: Int): Color {
+    fun colorOfItem(index: Int): Color {
         val pc = if (sum == 0f) 0f else values[index] / sum
-        if (pc <= 0.01) return Color.Gray
-        return Color(COLOR_VALUES[index % COLOR_VALUES.size])
-    }
-    companion object {
-        private val COLOR_VALUES = mutableListOf(-0xc88a1a, -0x1ae3dd, -0x6800, -0xda64dc, -0x63d850,
-            -0xff663a, -0x22bb89, -0x995600, -0x47d1d2, -0xce9c6b,
-            -0x66bb67, -0xdd5567, -0x5555ef, -0x99cc34, -0xff8c1a)
+        if (pc <= 0.002) return Color.Gray
+        return Color(CHART_COLORS[index % CHART_COLORS.size])
     }
 }
 
-enum class ChartBy(val res: Int) {
-    TimePlayed(R.string.played_time),
-    Spend(R.string.spent),
-    Started(R.string.started),
-    Played(R.string.played),
-    Skipped(R.string.skipped),
-    Passed(R.string.passed),
-    Ignored(R.string.ignored)
+private val CHART_COLORS = listOf(
+    -0x1F5000, -0xDF7718, -0xC74FB8, -0x6FDF58, -0x6F4701,
+    -0xC7DF01, -0x006000, -0xD74F60, -0x77BFD0, -0x175788,
+    -0xEF2F68, -0xFF3728, -0x009800, -0xFF97F8, -0x77A000,
+    -0x00DF01, -0x579F48, -0x1FE000, -0x379788, -0x5FB800,
+    -0x17E7B8, -0x7F8000, -0x673F88, -0x9F77B8, -0x3FFF78,
+    -0x007768, -0x879F01, -0x3F8000, -0x67AF90, -0x7757E8,
+    -0xFF9F28, -0xA73000, -0xFF4710, -0x7F7730, -0x3F97E0,
+    -0x3F6F01, -0xE75F90, -0x4757A0, -0x07FF70, -0x478FA8,
+    -0x47FFE8, -0x0097A8, -0xA7A000, -0x9F9F68, -0xFF7FA0,
+    -0x1F7F40, -0x4FFFC0, -0x47FF01, -0x87B780, -0xFF7000
+)
+
+enum class MeasureBy(val code: Int, val res: Int) {
+    TimePlayed(1, R.string.played_time),
+    Spend(2, R.string.spent),
+
+    AllDurations(10, R.string.combined),
+    Total(11, R.string.total),
+    Started(12, R.string.started),
+    Played(13, R.string.played),
+    Skipped(14, R.string.skipped),
+    Passed(15, R.string.passed),
+    Ignored(16, R.string.ignored),
+
+    AllCounts(20, R.string.combined),
+    Episodes(21, R.string.episodes_label),
+    NumStarted(22, R.string.started),
+    NumPlayed(23, R.string.played),
+    NumSkipped(24, R.string.skipped),
+    NumPassed(25, R.string.passed),
+    NumIgnored(26, R.string.ignored),
+
+    AllEdits(30, R.string.combined),
+    Comment(31, R.string.comments),
+    Rated(32, R.string.rated),
+    Repeat(33, R.string.to_repeart),
+    Todos(34, R.string.todos)
 }
 
 class StatisticsItem {
@@ -661,15 +731,42 @@ class StatisticsItem {
     var episodesDownloadCount: Long = 0L   // Stores the number of episodes downloaded.
 }
 
-fun StatisticsItem.measureBy(by: ChartBy): Long {
+fun StatisticsItem.measureBy(by: MeasureBy): Long {
     return when (by) {
-        ChartBy.TimePlayed -> timePlayed
-        ChartBy.Spend -> timeSpent
-        ChartBy.Started -> durationStarted
-        ChartBy.Played -> durationPlayed
-        ChartBy.Skipped -> durationSkipped
-        ChartBy.Passed -> durationPassed
-        ChartBy.Ignored -> durationIgnored
+        MeasureBy.TimePlayed -> timePlayed
+        MeasureBy.Spend -> timeSpent
+
+        MeasureBy.AllDurations -> -10L
+        MeasureBy.Total -> durationTotal
+        MeasureBy.Started -> durationStarted
+        MeasureBy.Played -> durationPlayed
+        MeasureBy.Skipped -> durationSkipped
+        MeasureBy.Passed -> durationPassed
+        MeasureBy.Ignored -> durationIgnored
+
+        MeasureBy.AllCounts -> -20L
+        MeasureBy.Episodes -> episodesTotal.toLong()
+        MeasureBy.NumStarted -> numStarted.toLong()
+        MeasureBy.NumPlayed -> numPlayed.toLong()
+        MeasureBy.NumSkipped -> numSkipped.toLong()
+        MeasureBy.NumPassed -> numPassed.toLong()
+        MeasureBy.NumIgnored -> numIgnored.toLong()
+
+        MeasureBy.AllEdits -> -30L
+        MeasureBy.Comment -> numCommented.toLong()
+        MeasureBy.Rated -> numRated.toLong()
+        MeasureBy.Repeat -> numToRepeat.toLong()
+        MeasureBy.Todos -> numTodos.toLong()
+    }
+}
+
+
+fun StatisticsItem.combined(by: MeasureBy): List<MeasureBy> {
+    return when (by) {
+        MeasureBy.AllDurations -> listOf(MeasureBy.Started, MeasureBy.Played, MeasureBy.Skipped, MeasureBy.Passed, MeasureBy.Ignored)
+        MeasureBy.AllCounts -> listOf(MeasureBy.NumStarted, MeasureBy.NumPlayed, MeasureBy.NumSkipped, MeasureBy.NumPassed, MeasureBy.NumIgnored)
+        MeasureBy.AllEdits -> listOf(MeasureBy.Comment, MeasureBy.Rated, MeasureBy.Repeat, MeasureBy.Todos)
+        else -> listOf()
     }
 }
 
@@ -686,7 +783,7 @@ class MonthlyStatistics {
 
 class StatisticsResult {
     var feedStats: MutableList<FeedStatistics> = mutableListOf()
-    var statTotal: StatisticsItem = StatisticsItem()
+    var statItem: StatisticsItem = StatisticsItem()
     var episodes: List<Episode> = listOf()
     var oldestDate: Long = 0L
 }
@@ -702,6 +799,7 @@ private fun getStatsQueryText(timeFrom: Long, timeTo: Long): String {
     qs += " OR ($onStateTime AND playState == ${EpisodeState.IGNORED.code})"
     qs += " OR (ratingTime > $timeFrom AND ratingTime < $timeTo)"
     qs += " OR (commentTime > $timeFrom AND commentTime < $timeTo)"
+    qs += " OR (ANY todos.id BETWEEN {$timeFrom, $timeTo})"
     return qs
 }
 
@@ -791,7 +889,7 @@ private fun resultOf(episodes: List<Episode>, feedId: Long = 0L, forDL: Boolean 
     }
     if (result.feedStats.isNotEmpty()) {
         val item = StatisticsItem()
-        result.statTotal = result.feedStats.fold(item) { acc, stats ->
+        result.statItem = result.feedStats.fold(item) { acc, stats ->
             val properties = StatisticsItem::class.memberProperties
             properties.forEach { prop ->
                 val setter = prop as? KMutableProperty1<StatisticsItem, *> ?: throw IllegalStateException("Property ${prop.name} is not mutable")
@@ -821,14 +919,11 @@ private fun resultOf(episodes: List<Episode>, feedId: Long = 0L, forDL: Boolean 
 }
 
 private fun resultBetween(timeFrom: Long, timeTo: Long, feedId: Long = 0L, forDL: Boolean = false): StatisticsResult {
-    val qs2 = when {
-        forDL -> ""
-        else -> getStatsQueryText(timeFrom, timeTo)
-    }
+    val qs0 = getStatsQueryText(timeFrom, timeTo)
     val queryString = when {
         forDL -> "fileUrl != nil"
-        feedId != 0L -> "feedId == $feedId AND ($qs2)"
-        else -> "($qs2)"
+        feedId != 0L -> "feedId == $feedId AND ($qs0)"
+        else -> "($qs0)"
     }
     val episodes = realm.query(Episode::class).query(queryString).find()
     Logd(TAG) { "resultFrom queryString: [${episodes.size}] $queryString" }

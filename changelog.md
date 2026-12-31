@@ -1,3 +1,11 @@
+# 12.29.6
+
+* further amended Statistics screen
+	* include Todos of unplayed episodes 
+	* added more chart colors
+	* enabled more measures for Feeds and Months
+	* in Months, enabled Combined charts for Durations, Counts, and Edits
+
 # 12.29.5
 
 * increased PlayUI update interval to 1 second

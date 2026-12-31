@@ -415,6 +415,9 @@
     <string name="ignored">Ignored</string>
     <string name="stop">Stop</string>
 
+    <string name="edit">Edit</string>
+    <string name="combined">Combined</string>
+
     <string name="to_repeart">To repeat</string>
     <string name="todos">Todos</string>
     <string name="rated">Rated</string>
